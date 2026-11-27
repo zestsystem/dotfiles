@@ -5,8 +5,8 @@
 set -uo pipefail
 export PATH="$HOME/.local/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
-SINCE_ISO=$(date -v-7d +%Y-%m-%d)
-SINCE_CC=$(date -v-7d +%Y%m%d)
+SINCE_ISO=$(date -v-7d +%Y-%m-%d 2>/dev/null || date -d "7 days ago" +%Y-%m-%d)
+SINCE_CC=$(date -v-7d +%Y%m%d 2>/dev/null || date -d "7 days ago" +%Y%m%d)
 OUT_DIR="$HOME/.claude/delegation-reports"
 mkdir -p "$OUT_DIR"
 OUT="$OUT_DIR/$(date +%Y-%m-%d).md"

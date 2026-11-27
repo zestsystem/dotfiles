@@ -26,8 +26,8 @@ killed: there is no stale-lease reclamation and no pid-reuse window. A DETACHED 
 a booted simulator) outlives the lease, so run it through a foreground command that also tears it down.
 
 Thresholds come from one host-wide file, ~/.config/agents/heavy-gate.conf (key=value: min_mem_free_pct,
-max_load_per_core, min_disk_free_pct, slots). HEAVY_GATE_CONF and HEAVY_GATE_STATE_DIR exist for the test
-suite only.
+max_load_per_core, min_disk_free_pct, slots). HEAVY_GATE_CONF, HEAVY_GATE_STATE_DIR and HEAVY_GATE_MEMINFO
+exist for the test suite only.
 """
 import fcntl
 import json
@@ -72,15 +72,31 @@ def load_conf():
     return conf
 
 
+def meminfo_free_pct(path):
+    """Linux /proc/meminfo MemAvailable / MemTotal as a percentage; None when unreadable."""
+    try:
+        with open(path) as f:
+            info = {k: int(v.split()[0]) for k, v in (line.split(":", 1) for line in f if ":" in line)}
+    except (OSError, ValueError, IndexError):
+        return None
+    total, avail = info.get("MemTotal"), info.get("MemAvailable")
+    return 100.0 * avail / total if total and avail is not None else None
+
+
 def mem_free_pct():
-    """macOS memory_pressure 'System-wide memory free percentage: N%'; None when unavailable (e.g. a sandbox)."""
+    """macOS memory_pressure 'System-wide memory free percentage: N%', else Linux /proc/meminfo;
+    None when neither is available (e.g. a sandbox)."""
+    if os.environ.get("HEAVY_GATE_MEMINFO"):
+        return meminfo_free_pct(os.environ["HEAVY_GATE_MEMINFO"])
     try:
         out = subprocess.run(["memory_pressure"], capture_output=True, text=True, timeout=15,
                              env={**os.environ, "LC_ALL": "C"}).stdout
+        match = re.search(r"free percentage:\s*(\d+(?:\.\d+)?)%", out)
+        if match:
+            return float(match.group(1))
     except (OSError, subprocess.TimeoutExpired):
-        return None
-    match = re.search(r"free percentage:\s*(\d+(?:\.\d+)?)%", out)
-    return float(match.group(1)) if match else None
+        pass
+    return meminfo_free_pct("/proc/meminfo")
 
 
 def telemetry():

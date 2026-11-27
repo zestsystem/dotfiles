@@ -17,7 +17,7 @@ set -uo pipefail
 export PATH="$HOME/.local/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
 DAYS="${1:-7}"
-SINCE=$(date -v-"$DAYS"d +%Y%m%d)
+SINCE=$(date -v-"$DAYS"d +%Y%m%d 2>/dev/null || date -d "$DAYS days ago" +%Y%m%d)
 
 npx -y ccusage@latest daily --since "$SINCE" --json 2>/dev/null | DAYS="$DAYS" node -e '
 const fs = require("fs");

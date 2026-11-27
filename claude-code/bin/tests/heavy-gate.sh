@@ -48,6 +48,14 @@ printf 'min_mem_free_pct=0\nmax_load_per_core=100000\nmin_disk_free_pct=100\nslo
 out="$("$HG" run -- touch "$TMP/should-not-exist" 2>&1)"; rc=$?
 [[ $rc -eq 75 && "$out" == *"reason=disk_"* && ! -e "$TMP/should-not-exist" ]] && ok "the gauge gates before the command starts" || bad "gauge gates (rc=$rc: $out)"
 
+printf 'min_mem_free_pct=30\nmax_load_per_core=100000\nmin_disk_free_pct=0\nslots=1\n' > "$TMP/conf"
+printf 'MemTotal:       1000 kB\nMemFree:         50 kB\nMemAvailable:    100 kB\n' > "$TMP/meminfo"
+out="$(HEAVY_GATE_MEMINFO="$TMP/meminfo" "$HG" run -- true 2>&1)"; rc=$?
+[[ $rc -eq 75 && "$out" == *"reason=memory_10pct_free_below_30"* ]] && ok "linux meminfo below threshold gates" || bad "meminfo gates (rc=$rc: $out)"
+printf 'MemTotal:       1000 kB\nMemFree:         50 kB\nMemAvailable:    600 kB\n' > "$TMP/meminfo"
+out="$(HEAVY_GATE_MEMINFO="$TMP/meminfo" "$HG" run -- true 2>&1)"; rc=$?
+[[ $rc -eq 0 && "$out" != *"unavailable=memory"* ]] && ok "linux meminfo above threshold admits with memory measured" || bad "meminfo admits (rc=$rc: $out)"
+
 printf 'max_load_per_core=abc\n' > "$TMP/conf"
 "$HG" check >/dev/null 2>&1; rc=$?
 [[ $rc -ne 0 && $rc -ne 75 ]] && ok "an invalid threshold is an error, not an admission" || bad "invalid threshold (rc=$rc)"
