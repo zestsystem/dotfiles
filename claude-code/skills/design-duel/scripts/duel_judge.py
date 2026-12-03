@@ -16,7 +16,7 @@ Manifest (JSON):
                                refuses a task set already used for a hold-out, prints the verdict only
   prompt_sha / theirs_sha      refuse if templates/judge-pairwise.md or the opponent's frames changed
   spec_sha (optional)          refuse if surface, platform or tasks changed
-  screens (optional)           screen-library keys this duel covers (e.g. "web/home"); inferred from `ours` frames
+  screens (optional)           screen-library keys this duel covers (e.g. "web/home"); inferred from either side's frames
                                under the local config's screen_library root when absent
   board (optional)             link to the board, recorded in the duel log
 
@@ -145,7 +145,7 @@ def prepare(manifest, outdir, allow_mismatch=False):
                    'ntasks': len(tasks), 'task_frames': task_frames,
                    'inputs_sha': sha_files([os.path.join(jd, 'brief.md')] + images)},
                   open(os.path.join(outdir, 'keys', f'j{k}.json'), 'w'), indent=1)
-    screens = duel_screens(m, ours['frames'])
+    screens = duel_screens(m, ours['frames'] + theirs['frames'])
     json.dump({'id': m.get('id'), 'prompt_sha': prompt_sha, 'theirs_sha': theirs_sha, 'spec_sha': spec_sha,
                'provisional': provisional, 'aa': bool(m.get('aa')), 'holdout': holdout, 'judges': len(panel),
                'fidelity': [ours['fidelity'], theirs['fidelity']], 'screens': screens, 'board': m.get('board')},
