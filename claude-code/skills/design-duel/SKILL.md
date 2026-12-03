@@ -28,11 +28,11 @@ The opponent is the strongest real example of the *same surface for the same buy
 
 - **Mobbin first** when the Mobbin tools are available: search sections, screens and flows for the surface type (e.g. "pricing", "onboarding", "event ticketing landing") on the target platform (web, iOS, Android). Shortlist 3–5, pick the one a judge would call best in class.
 - **Direct competitors**: capture their live page or app. A competitor that's winning in the market is often a better opponent than a beautiful but unrelated site.
-- Capture the opponent once, at the same viewports you'll capture your design, and **never change the opponent's captures mid-duel**. Its score moving while its pixels didn't is your noise floor (see §6).
+- Capture the opponent once, at the same viewports you'll capture your design, and **never change the opponent's captures mid-duel**. `duel_judge.py` freezes it by hash and refuses a changed opponent.
 
 ## 2. Audit
 
-Score your current surface and the opponent on a weighted rubric before designing anything. A good default for marketing surfaces (weights sum to 100):
+Audit your current surface and the opponent against a fixed checklist before designing anything. The checklist finds problems and steers fixes; verdicts come only from the pairwise judging in §5. A good default for marketing surfaces (weights show priority):
 
 | Criterion | Weight |
 |---|---|
@@ -58,7 +58,8 @@ Work on a design canvas (a Claude Design artifact when available), with one artb
 
 - **Capture, don't redraw.** Today is always a capture of the running product (local dev, staging, simulator or emulator), never a recreation. Proposed is a **high-fidelity drawing**, never an implementation: nothing is built until the owner approves the board. High fidelity means it is drawn from the product's real source, not from memory. Use the real token values (read the stylesheet or theme file), the real font files, the real icon set, the real component sizes from the component code, and the real copy from the locale files. Measure each element against the Today capture so the unchanged parts match it pixel for pixel. Where the page exists, a live-page composite (the real page edited in the browser, then captured) is an acceptable shortcut. If a device or simulator is busy with another session, start your own instance; don't fall back to drawing.
 - **Pull Today from the project's screen library first** when it has one (check the project's agent docs or memory). Take the latest capture of that exact screen and state, label it Captured with the commit and date stamped on it, and use the measurements and copy that come with it for the unchanged parts of Proposed. Recapture through the library when the screen is stale or missing, and claim the screen there while you redesign it. Boot your own stack or simulator only when the library can't serve the screen. When the owner approves a board, file its approved artboards into the library as "Approved, not shipped" next to the live capture, with the board link and PR. The shipped capture replaces them, and they move into the library's history.
-- **Label every artboard** Captured, Composite (a capture plus drawn changes) or Drawn. A Drawn artboard can't be the acceptance spec, and its scores are provisional until the round is rerun on captures.
+- **Label every artboard** Captured, Composite (a capture plus drawn changes) or Drawn. A Drawn artboard can't be the acceptance spec.
+- **Same fidelity on both sides, always.** Judges prefer the cleaner-looking side: in calibration they picked a drawn proposal over the real screen it was meant to beat, every time it came up. Compare captured with captured (or composite with composite), or redraw both sides in one style. The script refuses a verdict across fidelities and marks dev rounds across them PROVISIONAL.
 - **Show what the build will really show.** If the change puts an old-style part inside a new frame (a legacy body under a redesigned header, say), the board shows that part as it ships, and the gap gets its own row on the audit page. Never restyle parts the build won't touch.
 - **Real everything.** The product's live tokens and type, real data, real names. Placeholder content teaches the judges nothing.
 - Load the house design and writing skills (unslop design and writing, marketing pages, UI polish) before each big change.
@@ -69,23 +70,30 @@ Judges score pixels, not markup. Render every artboard and capture it viewport b
 
 - **Web / canvas boards**: `scripts/render-dc.mjs` turns a `.dc.html` artboard into static HTML (pass a JSON map of asset ids to local files). `scripts/scroll-shots.mjs <url> <prefix> <width> <height> [mobile]` takes one JPEG per viewport with headless Chrome (`CHROME_BIN` overrides the path).
 - **Running product (preferred)**: point `scroll-shots.mjs` at the local or staging URL of the real page. Native app screens come from the simulator/emulator (`xcrun simctl io <device> screenshot`, deep links to reach the screen). Render a canvas artboard instead only for a Drawn board, and say so in the round log.
-- Name captures `A-<platform>-NN.jpg` (opponent) and `B-<platform>-NN.jpg` (yours). Each round overwrites B; A never changes.
+- Keep the frame sets in any folders: the manifest lists them, and the script copies them under neutral, shuffled names. Give each task the frames that show it on both sides; a step one side doesn't show counts as SAME, not as a win for the side that drew more.
 
-## 5. Judge
+## 5. Judge (pairwise, scripted)
 
-Use fresh-context judges, never the session that designed the board.
+Scores out of 100 were too noisy to prove anything. Two judges per round disagreed on the gap by up to 19 points; an unchanged opponent drifted up to 13.5 points across rounds and sagged as our page improved; designers iterated to the judges' complaints; and a polished mock beat a real screen the owner preferred. So judges now answer task questions pairwise, and a script enforces the rules.
 
-- **At least two judges per round.** One judge swings ±3–5 points on an unchanged page.
-- Blind labels: "Page A" and "Page B". The brief describes what each page is for, the rubric, and the capture paths. It never says which one is ours or what we hope.
-- Same brief every round. Ask for: the rubric table with scores and deciding evidence (capture file names), weighted totals, the top 6 fixes for B with the criterion each moves, and where B already wins.
-- Start from `templates/judge-brief.md`.
+`scripts/duel_judge.py prepare <manifest> <dir>`, then `run <dir>`, then `score <dir>`. The manifest (format in the script header) holds the surface and platform in neutral words, both sides' frames and fidelity, the tasks, the panel and a seed. The script:
+- shuffles which side is X or Y per judge (balanced, seeded) and copies frames under neutral names;
+- uses one versioned prompt, `templates/judge-pairwise.md`, and refuses if its hash differs from the manifest's `prompt_sha` (a new version needs the latest round rerun under both, as a control);
+- refuses a changed opponent (`theirs_sha`) and a task that doesn't name a frame on each side;
+- rejects any report that cites a frame that doesn't exist or skips a task, and names it (rerun that judge once);
+- records the model each judge actually ran.
 
-## 6. Read the scores honestly
+Every judge is a fresh process with no history. Ask about tasks ("an organizer moves a dancer to another group; which side makes that clearer?"), never "which is better". Polish is asked separately and never counted.
 
-- **Noise floor**: the spread of the opponent's score across judges and rounds while its captures stayed fixed. Gaps inside it are ties. Say "tied" when it's a tie.
-- **Brief changes need a control.** If you change the rubric or brief mid-duel (e.g. "score pricing on clarity, not on which fee is lower"), rerun the latest round under both briefs and report both. Otherwise the opponent's score moving looks like progress.
-- Judges score relatively: as your page improves, the opponent may drop a little. That is not a reason to trust the drop.
-- Track every round in the audit page: round, your score, opponent score, what changed.
+**Two panels.** Dev rounds use 2 judges; their reasons are the fix list. The verdict comes only from a **hold-out round** (`"holdout": true`): 6 judges across vendors with different lenses (default: 2 Opus, 2 Codex Astra, 1 Sonnet, 1 Fable, each pinned to model and effort; Fable only with the owner's go-ahead), on hold-out tasks written and hashed at the start. The designer never sees hold-out reasons (the script prints the verdict only) and never iterates on hold-out tasks. After a lost hold-out round, write new hold-out tasks before the next one.
+
+**A/A control first.** Run one round with the same frames on both sides (`"aa": true`) before round 1. It must come back TIE with no lean to X or Y; if not, fix the setup before judging anything.
+
+## 6. Read the verdict honestly
+
+- `score` turns each judge's task votes into a number from −1 (theirs) to +1 (ours) and reports the mean with a 90% interval over judges. **WIN only when the whole interval is above zero, with at least 4 valid judges.** Five judges for and one firmly against is a TIE. Say "tied" when it's a tie.
+- A verdict across fidelities is never a win (PROVISIONAL).
+- On important changes, real users break ties and confirm wins: product analytics (funnel drop-off before and after) where the numbers are big enough, and 3 to 5 real users (dancers, organizers) doing the tasks on the real screens. Model judges are good for finding problems and checking requirements; they are weak proof.
 
 ## 7. Fix, with two filters
 
@@ -108,8 +116,8 @@ Lessons that recur:
 
 There are three exits. Only one is a win.
 
-1. **Win.** Two judged rounds in a row where your design beats the opponent by more than the noise floor on every platform, and every ledger row is covered. This is the only result that may be called a win.
-2. **Stall.** The last two rounds are inside the noise floor and the judges' remaining asks need things only people can supply (quotes, consent, real data, a product feature). Stop, but don't call it done: hand the owner the list of what each blocking ask needs from them, with the score gap, and resume after they supply it.
+1. **Win.** A hold-out round says WIN on every platform, at matched fidelity, and every ledger row is covered. This is the only result that may be called a win.
+2. **Stall.** The last two dev rounds changed nothing in the votes and the judges' remaining asks need things only people can supply (quotes, consent, real data, a product feature). Stop, but don't call it done: hand the owner the list of what each blocking ask needs from them, with the latest verdict, and resume after they supply it.
 3. **Cap.** 20 rounds. Stop and report the round history, where you win, where you lose and what would close the gap. The owner decides whether to continue.
 
 A tie is a tie: say "tied", never "won". When you stop on a win, then:
