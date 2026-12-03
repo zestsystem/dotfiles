@@ -7,18 +7,20 @@ import path from 'node:path';
 
 const [, , url, prefix, w, h, mobile] = process.argv;
 const width = Number(w), height = Number(h);
-const port = 9300 + Math.floor(Math.random() * 500);
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-'));
 const chromeBin = process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const chrome = spawn(chromeBin, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, 'about:blank',
-], { stdio: 'ignore' });
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${prof}`, 'about:blank',
+], { stdio: 'ignore', detached: true }); // own process group, so cleanup reaches every Chrome helper
 // Always kill Chrome and remove its profile, on success, throw, timeout or signal: orphans pin CPUs.
 let cleaned = false;
 const cleanup = () => {
     if (cleaned) return; cleaned = true;
-    try { chrome.kill('SIGKILL'); } catch {}
-    try { fs.rmSync(prof, { recursive: true, force: true }); } catch {}
+    try { process.kill(-chrome.pid, 'SIGKILL'); } catch { try { chrome.kill('SIGKILL'); } catch {} }
+    const until = Date.now() + 3000; // wait for the group to die before removing its profile
+    while (Date.now() < until) { try { process.kill(-chrome.pid, 0); } catch { break; } }
+    try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+    catch (e) { console.error(`scroll-shots: could not remove ${prof}: ${e.message}`); }
 };
 process.on('exit', cleanup);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup(); process.exit(130); });
@@ -27,9 +29,12 @@ process.on('uncaughtException', (e) => fail(e?.stack || String(e)));
 process.on('unhandledRejection', (e) => fail(e?.stack || String(e)));
 setTimeout(() => fail('timed out after 5 minutes'), 5 * 60 * 1000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let target;
+// Chrome writes the port it really bound into its own profile, so we never attach to another browser.
+let target, port;
 for (let i = 0; i < 50 && !target; i++) {
     await sleep(200);
+    try { port ??= Number(fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]) || undefined; } catch {}
+    if (!port) continue;
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch {}
 }
 if (!target) fail('Chrome never exposed a page target');
