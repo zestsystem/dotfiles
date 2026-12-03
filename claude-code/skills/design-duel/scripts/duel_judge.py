@@ -16,7 +16,13 @@ Manifest (JSON):
                                refuses a task set already used for a hold-out, prints the verdict only
   prompt_sha / theirs_sha      refuse if templates/judge-pairwise.md or the opponent's frames changed
   spec_sha (optional)          refuse if surface, platform or tasks changed
+  screens (optional)           screen-library keys this duel covers (e.g. "web/home"); inferred from `ours` frames
+                               under the local config's screen_library root when absent
+  board (optional)             link to the board, recorded in the duel log
 
+Duel log: when the local config ($DUEL_LAUNCH_CONFIG) names "duel_log", prepare and score append one JSON line
+each (time, kind, id, screens, verdict) so a staleness scan can see which screens were duelled. Logging never
+blocks judging.
 Launchers: commands in $DUEL_LAUNCH_CONFIG (default ~/.claude/design-duel.local.json, {"claude": [...], "codex": [...]}),
 called as `cmd MODEL EFFORT BRIEF OUT_JSON [IMAGES...]`. Without one, plain `claude -p` / `codex exec` run.
 The verdict threshold is a decision rule, not a calibrated probability: WIN needs the 90% t-interval over judge
@@ -139,15 +145,58 @@ def prepare(manifest, outdir, allow_mismatch=False):
                    'ntasks': len(tasks), 'task_frames': task_frames,
                    'inputs_sha': sha_files([os.path.join(jd, 'brief.md')] + images)},
                   open(os.path.join(outdir, 'keys', f'j{k}.json'), 'w'), indent=1)
+    screens = duel_screens(m, ours['frames'])
     json.dump({'id': m.get('id'), 'prompt_sha': prompt_sha, 'theirs_sha': theirs_sha, 'spec_sha': spec_sha,
                'provisional': provisional, 'aa': bool(m.get('aa')), 'holdout': holdout, 'judges': len(panel),
-               'fidelity': [ours['fidelity'], theirs['fidelity']]}, open(os.path.join(outdir, 'meta.json'), 'w'), indent=1)
+               'fidelity': [ours['fidelity'], theirs['fidelity']], 'screens': screens, 'board': m.get('board')},
+              open(os.path.join(outdir, 'meta.json'), 'w'), indent=1)
+    log_duel({'kind': 'prepare', 'id': m.get('id'), 'screens': screens, 'board': m.get('board'), 'aa': bool(m.get('aa')),
+              'holdout': holdout, 'outdir': outdir})
+    if not screens and local_config().get('duel_log'):
+        print('duel_judge: no screens named or inferred; add "screens" to the manifest so the duel log counts it',
+              file=sys.stderr)
     print(f'prepared {len(panel)} judges in {outdir} (prompt {prompt_sha[:12]}{", PROVISIONAL" if provisional else ""})')
 
 
-def launcher(lane):
+def local_config():
     cfg = os.environ.get('DUEL_LAUNCH_CONFIG', os.path.expanduser('~/.claude/design-duel.local.json'))
-    return json.load(open(cfg)).get(lane) if os.path.isfile(cfg) else None
+    try:
+        return json.load(open(cfg)) if os.path.isfile(cfg) else {}
+    except ValueError:
+        return {}
+
+
+def launcher(lane):
+    return local_config().get(lane)
+
+
+def duel_screens(m, frames):
+    if m.get('screens'):
+        return list(m['screens'])
+    root = local_config().get('screen_library')
+    found = []
+    if root:
+        root = os.path.realpath(os.path.expanduser(root))
+        for f in frames:
+            rel = os.path.relpath(os.path.realpath(f), root).split(os.sep)
+            if rel[0] != '..' and len(rel) >= 3 and not rel[0].startswith('_'):
+                key = rel[0] + '/' + rel[1]
+                if key not in found:
+                    found.append(key)
+    return found
+
+
+def log_duel(entry):
+    path = local_config().get('duel_log')
+    if not path:
+        return
+    try:
+        import datetime
+        entry = {'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), **entry}
+        with open(os.path.expanduser(path), 'a') as f:
+            f.write(json.dumps(entry) + '\n')
+    except OSError as e:
+        print(f'duel_judge: duel log not written ({e})', file=sys.stderr)
 
 
 def judge_dirs(outdir):
@@ -288,6 +337,9 @@ def score(outdir):
         # the designer sees the verdict only; nothing to tune against
         res = {'id': res['id'], 'verdict': res['verdict'], 'valid_judges': n, 'rejected': len(rejected)}
     json.dump(res, open(os.path.join(outdir, 'verdict.json'), 'w'), indent=1)
+    log_duel({'kind': 'holdout' if meta['holdout'] else ('aa' if meta['aa'] else 'dev'), 'id': res['id'],
+              'screens': meta.get('screens', []), 'board': meta.get('board'), 'verdict': res.get('verdict'),
+              'outdir': outdir})
     print(json.dumps({k: v for k, v in res.items() if k != 'judges'}, indent=1))
 
 

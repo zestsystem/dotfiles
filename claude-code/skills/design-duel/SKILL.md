@@ -88,6 +88,8 @@ Every judge is a fresh process with no history. Ask about tasks ("a first-time u
 
 **Two panels.** Dev rounds use 2 judges; their reasons are the fix list. The verdict comes only from a **hold-out round** (`"holdout": true`): 6 judges across vendors with different lenses (default: 2 Opus, 2 Codex Astra, 1 Sonnet, 1 Fable, each pinned to model and effort; Fable only with the owner's go-ahead), on hold-out tasks written at the start. The coordinator, not the designer, writes and runs hold-out rounds; the designer sees the verdict only (`score` prints nothing else for a hold-out) and never sees the hold-out tasks or reasons. The script refuses a hold-out task set it has used before, a second run of the same hold-out round, and a fourth hold-out round without the owner's yes. Keep all of a duel's manifests in one folder: that is where the hold-out log lives.
 
+**Name the screens.** Put `"screens"` (the project's screen-library keys) and `"board"` (the board link) in every manifest. When the machine's local config names a `duel_log`, `prepare` and `score` append to it, so any staleness scan or auditor knows the screen was just duelled, whether the duel was scheduled or run by hand. Frames taken from the screen library are inferred when `screens` is missing.
+
 **A/A control first.** Run one round with the same frames on both sides (`"aa": true`) before round 1. It must come back TIE with no lean to X or Y; if not, fix the setup before judging anything.
 
 ## 6. Read the verdict honestly
