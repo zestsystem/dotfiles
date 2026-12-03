@@ -13,12 +13,26 @@ const chromeBin = process.env.CHROME_BIN || "/Applications/Google Chrome.app/Con
 const chrome = spawn(chromeBin, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, 'about:blank',
 ], { stdio: 'ignore' });
+// Always kill Chrome and remove its profile, on success, throw, timeout or signal: orphans pin CPUs.
+let cleaned = false;
+const cleanup = () => {
+    if (cleaned) return; cleaned = true;
+    try { chrome.kill('SIGKILL'); } catch {}
+    try { fs.rmSync(prof, { recursive: true, force: true }); } catch {}
+};
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup(); process.exit(130); });
+const fail = (msg) => { console.error(`scroll-shots: ${msg}`); cleanup(); process.exit(1); };
+process.on('uncaughtException', (e) => fail(e?.stack || String(e)));
+process.on('unhandledRejection', (e) => fail(e?.stack || String(e)));
+setTimeout(() => fail('timed out after 5 minutes'), 5 * 60 * 1000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let target;
 for (let i = 0; i < 50 && !target; i++) {
     await sleep(200);
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch {}
 }
+if (!target) fail('Chrome never exposed a page target');
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0; const pending = new Map();
@@ -37,4 +51,4 @@ for (let y = 0; y < total; y += height) {
     fs.writeFileSync(`${prefix}-${String(n++).padStart(2, '0')}.jpg`, Buffer.from(data, 'base64'));
 }
 console.log('shots', n, 'height', total);
-ws.close(); chrome.kill();
+ws.close(); cleanup();
