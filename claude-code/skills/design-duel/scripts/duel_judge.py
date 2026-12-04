@@ -27,6 +27,29 @@ Manifest (JSON):
   data                         {"ours": {fact: value}, "theirs": {fact: value},
                                 "differs_ok": {fact: {"reason": "...", "approved_by": "who, when"}}}: the data each side
                                shows (counts, sizes, sections); every fact on both sides; mismatches refused unless excused
+  origin (per side)            "product" (captured, or drawn from the product's real source) or "outside-mock" (any frame
+                               traced from or containing a mock made outside the product, AI images included). Required in
+                               hold-out and post-build rounds, where an outside mock is refused; a dev round with one is
+                               PROVISIONAL
+  why_not_captured (per side)  hold-out only: a side that is not captured says why no capture exists (a capture beats a drawing)
+  viewports (per side)         ["390x844@3", "1440x900", ...]: the real viewport sizes (and pixel ratio; without one 1, 1.5,
+                               2 and 3 are tried) the frames were taken at; with more than one, "frame_viewports" names each
+                               frame's viewport in order. Required in hold-out and post-build rounds, the
+                               same on both sides, each with a frame; every frame must be that width and at least one
+                               screen tall, so it shows the element in its page layout, never a cropped asset
+  data_quality                 {"ours": "real|seed|placeholder", "theirs": ...}: required in hold-out and post-build rounds.
+                               With seed or placeholder data on either side, a TIE or LOSS (in a post-build round too)
+                               reads INCONCLUSIVE and can't escalate; a WIN carries a data_confound note and can't approve a
+                               build. A post-build round that was INCONCLUSIVE may rerun on the same build with new captures and
+                               real data on both sides
+  keeps                        hold-out and post-build: what Today does well, checked before judging. A list of
+                               {"today": "the element", "frame": "{theirs:N}", "proposed": "{ours:N}" or
+                               "dropped: why", "approved_by": "who, when" (needed for dropped)}; at least one item
+  labels                       hold-out and post-build: role and label wording, checked as rules, not voted on. A list of
+                               {"shown": "text on screen", "expected": "text its source sets", "frame": "{ours:N}",
+                               "source": "where the right wording is set"}; shown != expected is refused. A hold-out task
+                               that seems to ask about wording gets a warning (the coordinator rewrites it)
+  tasks_by                     hold-out only: "coordinator ..." (who wrote the tasks); designers never write them
   prompt_sha / theirs_sha      refuse if the judge template or the opponent's frames changed (pinned on every hold-out)
   spec_sha (optional)          refuse if surface, platform or tasks changed
   screens (optional)           screen-library keys this duel covers (e.g. "web/home"); inferred from either side's frames
@@ -102,6 +125,142 @@ def unresolved(path):
     if not os.path.isfile(path):
         return []
     return [l.strip() for l in open(path) if re.match(r'^[-*+]?\s*\[.?\]', l.strip()) and not TICKED.match(l.strip())]
+
+
+def image_size(path):
+    """(width, height) of a PNG or JPEG frame, or None."""
+    data = open(path, 'rb').read()
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        if len(data) < 33 or data[12:16] != b'IHDR' or int.from_bytes(data[8:12], 'big') != 13:
+            return None
+        return int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+    if data[:2] != b'\xff\xd8':
+        return None
+    i, n = 2, len(data)
+    while i < n:
+        if data[i] != 0xFF:
+            return None
+        while i < n and data[i] == 0xFF:  # fill bytes
+            i += 1
+        if i >= n:
+            return None
+        mk = data[i]
+        i += 1
+        if mk in (0x01, 0xD8) or 0xD0 <= mk <= 0xD7:
+            continue
+        if mk in (0xD9, 0xDA) or i + 2 > n:
+            return None
+        ln = int.from_bytes(data[i:i + 2], 'big')
+        if ln < 2 or i + ln > n:
+            return None
+        if mk in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            if ln < 7:
+                return None
+            return int.from_bytes(data[i + 5:i + 7], 'big'), int.from_bytes(data[i + 3:i + 5], 'big')
+        i += ln
+    return None
+
+
+def frame_ref(v, side, count):
+    r = REF.fullmatch(str(v).strip())
+    return bool(r and r.group(1) == side and 1 <= int(r.group(2)) <= count[side])
+
+
+def note(v, n=20):
+    return isinstance(v, str) and len(v.strip()) >= n
+
+
+def checks(m, ours, theirs, kind):
+    """Rules learned from real duels (SKILL.md, Learnings): checked before any judge runs."""
+    strict = kind in ('holdout', 'postbuild')
+    count = {'ours': len(ours['frames']), 'theirs': len(theirs['frames'])}
+    for name, side in (('ours', ours), ('theirs', theirs)):
+        origin = side.get('origin')
+        if origin is not None and origin not in ('product', 'outside-mock'):
+            die(f'{name}.origin must be "product" or "outside-mock"')
+        if strict and origin is None:
+            die(f'a {kind} manifest needs {name}.origin: "product", or "outside-mock" if any frame was traced from or '
+                'contains a mock made outside the product')
+        if strict and origin == 'outside-mock':
+            die(f'{name} uses an outside mock: a verdict round judges the real product (captures, or drawings from its '
+                'real source), never an outside mock')
+        if kind == 'holdout' and side['fidelity'] != 'captured' and not note(side.get('why_not_captured')):
+            die(f'{name} is {side["fidelity"]}: say in {name}.why_not_captured why no capture exists (a capture beats a drawing)')
+        vps = side.get('viewports')
+        if strict and not vps:
+            die(f'a {kind} manifest needs {name}.viewports: the real viewport sizes the frames were taken at, e.g. ["390x844@3"]')
+        if vps:
+            if not isinstance(vps, list):
+                die(f'{name}.viewports must be a list like ["390x844@3", "1440x900"]')
+            sizes = []
+            for v in vps:
+                r = re.fullmatch(r'(\d{3,4})x(\d{3,4})(?:@(\d(?:\.\d{1,3})?))?', str(v))
+                if not r:
+                    die(f'{name}.viewports: "{v}" is not WIDTHxHEIGHT or WIDTHxHEIGHT@PIXELRATIO')
+                ratios = [float(r.group(3))] if r.group(3) else [1, 1.5, 2, 3]
+                if not all(0.5 <= k <= 4 for k in ratios):
+                    die(f'{name}.viewports: pixel ratio in "{v}" must be between 0.5 and 4')
+                sizes.append((v, int(r.group(1)), int(r.group(2)), ratios))
+            fv = side.get('frame_viewports')
+            if len(vps) > 1 and not (isinstance(fv, list) and len(fv) == len(side['frames']) and set(fv) <= set(vps)):
+                die(f'{name} declares several viewports: list "frame_viewports", the viewport of each frame in order')
+            seen = set()
+            for i, f in enumerate(side['frames']):
+                wh = image_size(f)
+                if wh is None:
+                    die(f'can\'t read the size of {f}; use PNG or JPEG frames')
+                want = fv[i] if len(vps) > 1 else vps[0]
+                if not any(v == want and abs(wh[0] - vw * k) <= 2 and wh[1] >= vh * k * 0.9 for v, vw, vh, rs in sizes for k in rs):
+                    die(f'{f} is {wh[0]}x{wh[1]}px, not a full {want} viewport: judge the element in its page layout '
+                        'at a real viewport size (at least one screen tall), never a cropped asset')
+                seen.add(want)
+            if strict and set(vps) - seen:
+                die(f'{name} declares viewport(s) {sorted(set(vps) - seen)} but no frame was taken at them')
+    if strict and sorted(map(str, ours.get('viewports') or [])) != sorted(map(str, theirs.get('viewports') or [])):
+        die('both sides must be judged at the same viewports')
+    dq = m.get('data_quality')
+    if dq is not None and not isinstance(dq, dict):
+        die('data_quality must be {"ours": "real|seed|placeholder", "theirs": ...}')
+    if strict and not dq:
+        die(f'a {kind} manifest needs "data_quality": {{"ours": "real|seed|placeholder", "theirs": ...}}')
+    if dq and not all(dq.get(s) in ('real', 'seed', 'placeholder') for s in ('ours', 'theirs')):
+        die('data_quality.ours and .theirs must each be "real", "seed" or "placeholder"')
+    keeps = m.get('keeps')
+    if keeps is not None and not isinstance(keeps, list):
+        die('keeps must be a list')
+    if strict and not keeps:
+        die(f'a {kind} manifest needs "keeps": what Today does well, each mapped to where Proposed keeps it, or dropped '
+            'with a reason and the owner\'s approval. Diff Today\'s useful elements before judging')
+    for i, k in enumerate(keeps or [], 1):
+        if not (isinstance(k, dict) and note(k.get('today'), 3) and frame_ref(k.get('frame'), 'theirs', count)):
+            die(f'keeps[{i}] needs "today" (the element) and "frame" ({{theirs:N}}, where Today shows it)')
+        pr = str(k.get('proposed', '')).strip()
+        if pr.lower().startswith('dropped:'):
+            if not (note(pr[8:]) and note(k.get('approved_by'), 3)):
+                die(f'keeps[{i}] drops "{k["today"]}": give the reason in a sentence and "approved_by" (who, when)')
+        elif not frame_ref(pr, 'ours', count):
+            die(f'keeps[{i}] "{k["today"]}": "proposed" must be the {{ours:N}} frame that keeps it, or "dropped: why"')
+    labels = m.get('labels')
+    if labels is not None and not isinstance(labels, list):
+        die('labels must be a list')
+    if strict and labels is None:
+        die(f'a {kind} manifest needs "labels": the role names and labels shown, each with the wording its source sets '
+            '(a rule check, not a judge vote); [] only if the frames show none')
+    for i, lb in enumerate(labels or [], 1):
+        if not (isinstance(lb, dict) and note(lb.get('shown'), 1) and note(lb.get('expected'), 1)
+                and frame_ref(lb.get('frame'), 'ours', count) and note(lb.get('source'), 3)):
+            die(f'labels[{i}] needs "shown" (the text on screen), "expected" (the text its source sets), "frame" ({{ours:N}}) '
+                'and "source" (where the right wording is set)')
+        if lb['shown'].strip() != lb['expected'].strip():
+            die(f'label "{lb["shown"]}" should read "{lb["expected"]}" ({lb["source"]}); fix the wording before judging')
+    if kind == 'holdout':  # a post-build round reuses the approved hold-out's tasks
+        for t, task in enumerate(m['tasks'], 1):
+            if re.search(r'\b(wording|worded|phrasing|role name|called)\b', REF.sub('', task), re.I):
+                print(f'duel_judge: task {t} may ask about wording; labels are a rule check ("labels"), not a judge vote. '
+                      'The coordinator rewrites it if so', file=sys.stderr)
+        by = m.get('tasks_by')
+        if not (isinstance(by, str) and by.strip().lower().startswith('coordinator') and 'designer' not in by.lower()):
+            die('a hold-out manifest needs "tasks_by": "coordinator ..." (who wrote the tasks); designers never write or see them')
 
 
 def validate(m, ours, theirs, kind):
@@ -218,6 +377,8 @@ def bind_postbuild(m):
     hv = json.load(open(os.path.join(src, 'verdict.json'))) if os.path.isfile(os.path.join(src, 'verdict.json')) else {}
     if hv.get('verdict') != 'WIN':
         die(f'{src} did not end in a WIN, so there is no approved design to check the build against')
+    if hv.get('data_confound'):
+        die(f'{src} won on {hv["data_confound"]}; a design win needs real data, so rerun that hold-out with real data first')
     if sha_files([os.path.join(src, 'manifest.json')] + hm['sides']['ours']['frames'] + hm['sides']['theirs']['frames']) != hmeta.get('inputs_sha'):
         die(f'{src} was changed after it was judged')
     if not (isinstance(m.get('approved_by'), str) and len(m['approved_by'].strip()) >= 3):
@@ -277,6 +438,11 @@ def prepare(manifest, outdir, allow_mismatch=False):
         die(f"fidelity mismatch ({ours['fidelity']} vs {theirs['fidelity']}): judges can favour the side that looks finished. "
             'Compare like with like. Dev rounds only: --allow-mismatch marks the result PROVISIONAL')
     validate(m, ours, theirs, kind)
+    checks(m, ours, theirs, kind)
+    if not provisional and 'outside-mock' in (ours.get('origin'), theirs.get('origin')):
+        provisional = True  # a dev round with an outside mock is never a win
+    if kind == 'dev' and not m.get('keeps'):
+        print('duel_judge: no "keeps" list: diff what Today does well against Proposed before judging', file=sys.stderr)
     if kind != 'aa':
         gates = [os.path.join(group, 'open-losses.md')]
         if kind in ('holdout', 'postbuild'):
@@ -298,8 +464,18 @@ def prepare(manifest, outdir, allow_mismatch=False):
             die('this hold-out task set was already used; write new hold-out tasks before judging again')
         if holdout and len(used) >= 3 and not os.environ.get('DUEL_OWNER_APPROVED_MORE_HOLDOUTS'):
             die("3 hold-out rounds already ran for this duel; more need the owner's yes")
-        if postbuild and any(u.get('build') == m['build'] or u['ours_sha'] == ours_sha for u in used):
-            die('this build (or this capture of it) was already judged; a retry needs a new build, captured afresh')
+        def inconclusive(u):
+            vp = os.path.join(u.get('outdir', ''), 'verdict.json')
+            return os.path.isfile(vp) and json.load(open(vp)).get('verdict', '').startswith('INCONCLUSIVE')
+        if postbuild:
+            same = [u for u in used if u.get('build') == m['build']]
+            if any(u['ours_sha'] == ours_sha for u in used):
+                die('this capture was already judged; capture the build afresh')
+            real = (m.get('data_quality') or {}) == {'ours': 'real', 'theirs': 'real'}
+            if same and not (all(inconclusive(u) for u in same) and len(same) < 3 and real):
+                die('this build was already judged; a retry needs a new build, captured afresh (only a round that was '
+                    'INCONCLUSIVE on seed data may be rerun on the same build, with new captures and real data on both '
+                    'sides, twice at most)')
         with open(log, 'a') as f:
             f.write(json.dumps({'at': now(), 'id': m.get('id'), 'spec_sha': spec_sha, 'ours_sha': ours_sha,
                                 'theirs_sha': theirs_sha, 'build': m.get('build'), 'outdir': outdir}) + '\n')
@@ -315,7 +491,8 @@ def prepare(manifest, outdir, allow_mismatch=False):
                'spec_sha': spec_sha, 'provisional': provisional, 'aa': kind == 'aa', 'holdout': holdout,
                'judges': len(m['panel']), 'escalated': False, 'tasks': m['tasks'], 'holdout_group': m.get('_holdout_group'),
                'inputs_sha': sha_files([os.path.join(outdir, 'manifest.json')] + ours['frames'] + theirs['frames']),
-               'fidelity': [ours['fidelity'], theirs['fidelity']], 'screens': screens, 'board': m.get('board')},
+               'fidelity': [ours['fidelity'], theirs['fidelity']],
+               'data_quality': m.get('data_quality'), 'screens': screens, 'board': m.get('board')},
               open(os.path.join(outdir, 'meta.json'), 'w'), indent=1)
     lock.__exit__()
     log_duel({'kind': 'prepare', 'id': m.get('id'), 'screens': screens, 'board': m.get('board'), 'aa': kind == 'aa',
@@ -635,12 +812,21 @@ def score(outdir):
         res['can_escalate'] = (kind in ('holdout', 'postbuild') and not meta.get('escalated') and not meta['provisional']
                                and verdict == 'TIE' and abs(mu) >= ESCALATE_MIN_LEAN and n >= MIN_JUDGES
                                and (kind == 'holdout' or mu < 0))
+        dq = meta.get('data_quality') or {}
+        fake = [] if kind in ('taste', 'aa') else sorted({dq.get(s) for s in ('ours', 'theirs')} - {'real', None})
+        if fake and kind not in ('taste', 'aa'):  # an A/A shows the same data on both sides: nothing to confound
+            res['data_confound'] = f"{'/'.join(fake)} data on screen"
+            if verdict in ('TIE', 'LOSS'):
+                res['can_escalate'] = False  # more judges can't fix fake data
         if kind == 'taste':
             verdict = f'ADVISORY ({"leans ours" if mu > 0.15 else "leans theirs" if mu < -0.15 else "even"})'
         elif kind == 'postbuild':
             # a near-tie leaning toward Today must escalate before any call is made
-            verdict = ('PENDING-ESCALATION' if res['can_escalate'] else 'FAIL (regression)' if verdict == 'LOSS'
-                       else 'PASS' if verdict in ('WIN', 'TIE') else verdict)
+            verdict = ('PENDING-ESCALATION' if res['can_escalate'] else
+                       f"INCONCLUSIVE ({res['data_confound']}; recapture with real data)" if fake and verdict in ('TIE', 'LOSS')
+                       else 'FAIL (regression)' if verdict == 'LOSS' else 'PASS' if verdict in ('WIN', 'TIE') else verdict)
+        elif fake and verdict in ('TIE', 'LOSS'):
+            verdict = f"INCONCLUSIVE ({res['data_confound']}; recapture with real data)"
         means = [j['mean'] for j in judges]
         res.update(verdict=verdict, mean=round(mu, 3), interval=[round(lo, 3), round(hi, 3)],
                    level='95%' if meta.get('escalated') else '90%', same_rate=round(same / sum(len(j['votes']) for j in judges), 2),
@@ -667,7 +853,8 @@ def score(outdir):
                 lines = [f"- [ ] {meta.get('id')} T{t} ({c['theirs']} theirs / {c['ours']} ours / {c['same']} same): {esc(tasks[t - 1])}\n"
                          + ''.join(f'      - {esc(r)}\n' for r in c['theirs_reasons']) for t, c in lost]
                 with open(target, 'a') as f:
-                    f.write(f'\n## {now()} {kind} {meta.get("id")} {stamp}\n' + ''.join(lines))
+                    conf = f' (judged on {res["data_confound"]}: confirm on real data)' if res.get('data_confound') else ''
+                    f.write(f'\n## {now()} {kind} {meta.get("id")}{conf} {stamp}\n' + ''.join(lines))
     if kind == 'postbuild' and res['verdict'].startswith('PASS'):
         left = unresolved(os.path.join(meta['group'], 'open-losses.md')) + \
             unresolved(os.path.join(meta.get('holdout_group') or meta['group'], 'coordinator-losses.md'))
@@ -681,7 +868,9 @@ def score(outdir):
         # the designer sees the verdict only; per-task results and reasons are in verdict.json and the group's
         # coordinator-losses.md, for the coordinator
         print(json.dumps({'id': res['id'], 'verdict': res['verdict'], 'valid_judges': n, 'rejected': len(rejected),
-                          'can_escalate': res['can_escalate']}, indent=1))
+                          'can_escalate': res['can_escalate'],
+                          **({'data_confound': res['data_confound'] + ': not a design win until rerun on real data'}
+                             if res.get('data_confound') else {})}, indent=1))
         if lost and final:
             print(f'duel_judge: {len(lost)} hold-out task(s) lost; see the group\'s coordinator-losses.md (coordinator only)',
                   file=sys.stderr)
