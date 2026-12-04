@@ -368,6 +368,9 @@ def log_duel(entry):
 
 def judge_dirs(outdir):
     meta = json.load(open(os.path.join(outdir, 'meta.json')))
+    # rounds prepared by an older version of this script
+    meta.setdefault('kind', 'holdout' if meta.get('holdout') else 'aa' if meta.get('aa') else 'dev')
+    meta.setdefault('group', os.path.dirname(outdir))
     return meta, [(k, os.path.join(outdir, f'j{k}'), json.load(open(os.path.join(outdir, 'keys', f'j{k}.json'))))
                   for k in range(1, meta['judges'] + 1)]
 
