@@ -5,7 +5,7 @@ description: Iterate a design against the best real-world example of the same th
 
 # Design duel
 
-One or two design passes produce a competent page. Depth comes from many rounds against a real opponent: put the design next to the best existing example of the same surface, have fresh judges score both blind, fix what they find, and repeat. Fifteen rounds is normal. Each round costs little; the result is a design no single pass reaches.
+One or two design passes produce a competent page. Depth comes from many rounds against a real opponent: put the design next to the best existing example of the same surface, have fresh judges score both blind, fix what they find, and repeat. Many rounds are normal. Each round is cheap, and repeated rounds usually go deeper than a single pass.
 
 The loop: **requirements ledger → pick the opponent → audit → canvas → capture → judge → fix → repeat**, then hand the winning board to the build as the acceptance spec.
 
@@ -29,7 +29,7 @@ The opponent is the strongest real example of the *same surface for the same buy
 - **Search both Mobbin and Game UI Database before picking.** Mobbin (screens, flows, sections on the target platform: web, iOS, Android) covers apps; Game UI Database (gameuidatabase.com, screens from shipped games filtered by screen type such as quests, rewards or shop) covers games. Check both for every duel, whatever the surface. Shortlist 3–5 across both, always including the category leader for that surface even from an adjacent genre (a quests screen's leader may be a learning app), and pick the one a judge would call best in class. Record what each library returned, including "not there".
 - **Game UI Database forbids AI and machine-learning use of its content** (site footer). An agent never reads, downloads or judges its images. The owner browses it and names candidate games; the agent then captures the opponent from the game itself (a device the owner signs in to) or from Mobbin.
 - **Direct competitors**: capture their live page or app. A competitor that's winning in the market is often a better opponent than a beautiful but unrelated site.
-- Capture the opponent once, at the same viewports you'll capture your design, and **never change the opponent's captures mid-duel**. `duel_judge.py` freezes it by hash and refuses a changed opponent.
+- Capture the opponent once, at the same viewports you'll capture your design, and **never change the opponent's captures mid-duel**. Pin its hash (`theirs_sha`, required in a hold-out) and `duel_judge.py` refuses a changed opponent.
 
 ## 2. Audit
 
@@ -80,23 +80,33 @@ Scores out of 100 couldn't prove anything: judges on the same captures disagreed
 `scripts/duel_judge.py prepare <manifest> <dir>`, then `run <dir>`, then `score <dir>`. The manifest (format in the script header) holds the surface and platform in neutral words, both sides' frames and fidelity, the tasks, the panel and a seed. The script:
 - shuffles which side is X or Y per judge (balanced, seeded) and copies frames under neutral names;
 - uses one versioned prompt, `templates/judge-pairwise.md`, and refuses if its hash differs from the manifest's `prompt_sha` (a new version needs the latest round rerun under both, as a control);
-- refuses a changed opponent (`theirs_sha`), changed tasks (`spec_sha`), and a task that doesn't name an existing frame on each side;
-- rejects any report that cites a frame that doesn't exist, skips or repeats a task, or whose launch failed, and names it (rerun that judge once);
-- keeps the side key outside each judge's folder, and hashes each judge's brief and frames at prepare and refuses to launch if they changed;
-- records the model each judge actually ran.
+- refuses a changed opponent or changed tasks when they are pinned (`theirs_sha`, `spec_sha`; a hold-out must pin the opponent), and a task that doesn't name an existing frame on each side;
+- rejects any report that cites a frame that doesn't exist, skips or repeats a task, or whose launch failed, and names it; in a verdict round a failed launch gets one automatic retry on the next `run`, never more;
+- copies the frames once into the round folder, keeps the side key outside each judge's folder, and refuses to launch if a brief or frame changed after prepare;
+- records the model each judge actually ran, or UNKNOWN when the launcher can't tell.
 
 Every judge is a fresh process with no history. Ask about tasks ("a first-time user moves an item to another list; which side makes that clearer?"), never "which is better". Polish is asked separately and never counted.
 
-**Two panels.** Dev rounds use 2 judges; their reasons are the fix list. The verdict comes only from a **hold-out round** (`"holdout": true`): 6 judges across vendors with different lenses (default: 2 Opus, 2 Codex Astra, 1 Sonnet, 1 Fable, each pinned to model and effort; Fable only with the owner's go-ahead), on hold-out tasks written at the start. The coordinator, not the designer, writes and runs hold-out rounds; the designer sees the verdict only (`score` prints nothing else for a hold-out) and never sees the hold-out tasks or reasons. The script refuses a hold-out task set it has used before, a second run of the same hold-out round, and a fourth hold-out round without the owner's yes. Keep all of a duel's manifests in one folder: that is where the hold-out log lives.
+**Two panels.** Dev rounds use 2 judges; their reasons are the fix list. The verdict comes only from a **hold-out round** (`"holdout": true`): 6 judges across vendors with different lenses (default: 2 Opus, 2 Codex Astra, 1 Sonnet, 1 Fable, each pinned to model and effort; Fable only with the owner's go-ahead), on hold-out tasks written at the start. The coordinator, not the designer, writes and runs hold-out rounds; the designer sees the verdict only (`score` prints nothing else for a hold-out) and never sees the hold-out tasks or reasons. The script refuses a hold-out task set it has used before, a rerun of a hold-out round, an overwritten verdict folder, and a fourth hold-out round without the owner's yes. Keep each duel's manifests in one folder per owner (the coordinator's hold-outs in the coordinator's own): that folder holds the logs, budget and losses, and moving manifests elsewhere to reset them breaks the protocol.
 
 **Name the screens.** Put `"screens"` (the project's screen-library keys) and `"board"` (the board link) in every manifest. When the machine's local config names a `duel_log`, `prepare` and `score` append to it, so any staleness scan or auditor knows the screen was just duelled, whether the duel was scheduled or run by hand. Frames taken from the screen library are inferred when `screens` is missing.
 
 **A/A control first.** Run one round with the same frames on both sides (`"aa": true`) before round 1. It must come back TIE with no lean to X or Y; if not, fix the setup before judging anything.
 
+**Cover the states, show the same data.** A hold-out or post-build manifest must say which task covers each of the empty, first-run, final, error and role-variant states (task numbers, or `"skip: <why, in a sentence>"`); at least three must be judged. It must also list the data each side shows (`"data"`: counts, sizes, which sections exist), every fact for both sides. A mismatch is refused unless excused with a reason and who approved it: a side showing a smaller bracket or a missing section is judged on different content, not a different design. The script checks the form; the coordinator checks that the mapped tasks really show those states and the facts are complete.
+
+**Losses must be answered.** `score` stores each task's votes and writes every task the opponent won, with the judges' reasons, to the round group's `open-losses.md`. The next round won't prepare until each item is ticked with what changed (`- [x] … -> what changed`) or with the owner's acceptance (`-> accepted by <owner>: why`). Hold-out losses go to the coordinator only (`coordinator-losses.md`, which also gates the next hold-out and post-build round); the coordinator passes them on in their own words. The script checks the tick has a note; the coordinator checks the note is true.
+
+**Budget.** Every judge launch is counted per round group (the folder of a duel's manifests). `run` refuses to pass the cap (60 by default, or `budget.json`). Only the owner raises it: the new cap goes in `budget.json` with `"approved"` naming who and when, and the script refuses a raised cap without it.
+
+**Taste panel (advisory).** Judges score task clarity, not brand fit. For voice and look, run an advisory round (`"advisory": "taste"`, with the owner's own words on the brand in `"brand"`). It may include Fable. It reports a lean (or INCOMPLETE/INSUFFICIENT when too few judges answer), never a WIN or LOSS, and never decides or blocks anything on its own.
+
 ## 6. Read the verdict honestly
 
 - `score` turns each judge's task votes into a number from −1 (theirs) to +1 (ours) and averages them per judge. **WIN only when a 90% t-interval over the judges sits above zero, the mean is at least 0.25, and at least 4 judges are valid.** That is a fixed decision rule, not a calibrated probability: judges share blind spots, so a WIN means "clearly preferred by this panel", nothing more. Five judges for and one firmly against is a TIE. Say "tied" when it's a tie.
 - A verdict across fidelities is never a win (PROVISIONAL).
+- **Near-ties may escalate once (experimental).** When a complete hold-out round is a TIE leaning at least 0.20 either way (a post-build round: leaning toward Today), the coordinator may run `escalate`: one more panel of the same size on the round's frozen frames and tasks, pooled and judged at a stricter rule (95% interval, mean at least 0.33). A lean nearer zero stays a tie. It costs one extra panel, only on near-ties. `duel_judge.py simulate` shows what the whole rule does on synthetic judges, including judges who share a blind spot; read it before relying on an escalated win.
+- **Shared blind spots are the main risk.** Judges look at the same screens and share biases, so a panel can agree on the wrong answer. The A/A round, matched fidelity and real-user checks guard against that; more judges don't.
 - On important changes, real users break ties and confirm wins: product analytics (funnel drop-off before and after) where the numbers are big enough, and 3 to 5 real users from the product's own audience doing the tasks on the real screens. Model judges are good for finding problems and checking requirements; they are weak proof.
 
 ## 7. Fix, with two filters
@@ -108,11 +118,11 @@ Apply the judges' fixes in priority order, but run each through two filters:
 
 Lessons that recur:
 - Never name or reference the opponent on your surface.
-- Only show a number if it impresses. A small money total anchors you as small and leaks revenue; usage counts with no public baseline (passes scanned, battles run) read bigger.
-- Combine thin proof points (one organizer's three events beats three tiny cards).
+- Only show a number if it impresses. A small money total anchors you as small and leaks revenue; usage counts with no public baseline (things done, events run) read bigger.
+- Combine thin proof points (one customer's three uses beats three tiny cards).
 - Candid, on-topic photos can beat polished ones; ask each quoted person for consent and their preferred photo at the same time.
 - Remove a qualifier that points out concentration ("including X" when X is most of the number).
-- Real counts come from the production database with test, rehearsal and fraud rows excluded.
+- Real counts come from the production database with test, practice and fraud rows excluded.
 
 3. **The ledger holds.** Before applying a fix, check it against every ledger row. A fix borrowed from the opponent that removes a pathway, state or rule is rejected or redesigned to keep it. After each round, walk the ledger against the artboards and mark each row covered (with the artboard) or missing. A missing row blocks the next round.
 
@@ -120,7 +130,7 @@ Lessons that recur:
 
 There are three exits. Only one is a win.
 
-1. **Win.** A hold-out round says WIN on every platform, at matched fidelity, and every ledger row is covered. This is the only result that may be called a win.
+1. **Win.** A hold-out round says WIN on every platform, at matched fidelity, and every ledger row is covered. This is the only result that may be called a design win. A drawn or composite win is not a built win: see the post-build round in §9.
 2. **Stall.** The last two dev rounds changed nothing in the votes and the judges' remaining asks need things only people can supply (quotes, consent, real data, a product feature). Stop, but don't call it done: hand the owner the list of what each blocking ask needs from them, with the latest verdict, and resume after they supply it.
 3. **Cap.** 20 rounds. Stop and report the round history, where you win, where you lose and what would close the gap. The owner decides whether to continue.
 
@@ -129,3 +139,5 @@ A tie is a tie: say "tied", never "won". When you stop on a win, then:
 ## 9. Hand off to the build
 
 Package a reference pack: the ledger with every row mapped to an artboard (and to a test in the build), the final artboards, their static renders, the captures, and every asset under a readable name. The board is the acceptance spec. Build in sections against it, compare rendered output side by side at every viewport, and keep a list of new copy for sign-off before translation.
+
+**Post-build round (required).** When the build lands on staging, judge the built screen against Today, both captured, with the hold-out panel and tasks (`"postbuild": true`, same `prompt_sha`, plus `coverage` and `data`). It points at the hold-out round that won (`"approved_holdout"`) and reuses its tasks, panel and prompt, so it can't be rephrased into a pass, names the captured build (`"build"`, a commit or build id), and names who approved the design (`"approved_by"`). Where the project has a ship hook, it starts this round itself; otherwise the coordinator runs it the same day. WIN or TIE is a PASS; a LOSS is a FAIL (regression), and the change doesn't go to production until a new build, captured afresh, passes (the script refuses a build id or capture it has judged before; the coordinator checks the build really changed). A near-tie leaning toward Today reports PENDING-ESCALATION until it is escalated. Tasks Today still won go to `open-losses.md`; while any loss in the group (or the hold-out's coordinator losses) is unresolved, a pass reads BLOCKED.
