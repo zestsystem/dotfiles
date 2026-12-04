@@ -26,7 +26,7 @@ Each row cites its source (file:line, spec, or the owner's words). Publish it wi
 
 The opponent is the strongest real example of the *same surface for the same buyer*, not the most famous product.
 
-- **Mobbin first** when the Mobbin tools are available: search sections, screens and flows for the surface type (e.g. "pricing", "onboarding", "event ticketing landing") on the target platform (web, iOS, Android). Shortlist 3–5, pick the one a judge would call best in class.
+- **Search both Mobbin and Game UI Database before picking.** Mobbin (screens, flows, sections on the target platform: web, iOS, Android) covers apps; Game UI Database (gameuidatabase.com, screens from shipped games filtered by screen type such as quests, rewards or shop) covers games. Check both for every duel, whatever the surface. Shortlist 3–5 across both, always including the category leader for that surface even from an adjacent genre (a quests screen's leader may be a learning app), and pick the one a judge would call best in class. Record what each library returned, including "not there".
 - **Direct competitors**: capture their live page or app. A competitor that's winning in the market is often a better opponent than a beautiful but unrelated site.
 - Capture the opponent once, at the same viewports you'll capture your design, and **never change the opponent's captures mid-duel**. `duel_judge.py` freezes it by hash and refuses a changed opponent.
 
