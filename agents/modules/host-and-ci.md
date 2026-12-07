@@ -4,7 +4,8 @@ Read WHEN choosing where work runs, starting any heavy local phase, handling a `
 
 ## Cost rule (Mike, 2026-11-16 and 11-18)
 
-- **Local Mac first, always.** Verification, CI-shaped jobs and deploys run on the local Mac first, through `heavy-gate`. A local `rc=0 @<sha>` line is first-class evidence.
+- **Local first, always.** Verification, CI-shaped jobs and deploys run locally first, through `heavy-gate`. A local `rc=0 @<sha>` line is first-class evidence.
+- **Which local host (Mike, 2026-12-06):** the NixOS workstation (Ryzen 9 9950X, 128 GB, always on) takes every heavy phase that runs on Linux: from the Mac, `on-pc -- heavy-gate run --label "<unit> <what>" -- <cmd>` (`on-pc --help`; `--back` brings artifacts home). The Mac keeps what only macOS can do: Xcode, iOS simulators, signing, Keychain. Workstation unreachable → the Mac, as before.
 - GitHub CI is the fallback: on release, when a check can't run locally, or when Mike explicitly asks.
 - **Never increase CI cost** without Mike: no bigger runner tiers, no extra shards, no new paid services.
 - Never add a dispatch loop, per-item fan-out or `workflow_run` chain without showing Mike a runs-per-day and minutes estimate.
@@ -19,6 +20,7 @@ Read WHEN choosing where work runs, starting any heavy local phase, handling a `
   - `check` is advisory only. Exit 75 plus a `HEAVY_GATE=` line means it was gated: the command never started.
 - A detached resource (`docker compose up -d`, a booted simulator) outlives the lease. Run it through a foreground command that also tears it down.
 - **Gated: never busy-wait.** The director routes the phase off the host, in this order:
+  0. **The other local machine** when it can run the phase (gated on the Mac → `on-pc`).
   1. **Claude cloud agent:** the project's template routine via `RemoteTrigger` (`runtime-claude.md`). Use it for node/pnpm repo work. It has no secrets, docker or DB, and the nix devshell won't build there.
   2. **CI,** within the cost rule above: the pinned toolchain, real DB or browser infrastructure, macOS simulators the project already defines.
   3. **Codex Cloud.**

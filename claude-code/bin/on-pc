@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# on-pc — run a command on the NixOS workstation, in a mirror of the current project.
+#
+#   on-pc [--back PATH]... [--] CMD...
+#
+# Mirrors the current git repo (or the current directory outside a repo) to ~/on-pc/<path under ~> on the
+# workstation over Tailscale SSH, honouring .gitignore, runs CMD there in the same subdirectory, and
+# exits with CMD's status. Nothing comes back unless asked: each --back PATH (relative to the current
+# directory) is copied back afterwards. The mirror is owned by on-pc and is overwritten on every run, so
+# never edit inside ~/on-pc on the workstation; work in a real clone there instead.
+# Already on the workstation: runs CMD in place.
+#
+# Host: $ON_PC_HOST (the workstation's Tailscale name), default "nixos".
+# Needs: Tailscale on both machines, `sudo tailscale up --ssh` once on the workstation, rsync on both.
+set -euo pipefail
+
+host="${ON_PC_HOST:-nixos}"
+back=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --back) [ $# -ge 2 ] || { echo "on-pc: --back needs a path" >&2; exit 2; }; back+=("$2"); shift 2 ;;
+    --) shift; break ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) break ;;
+  esac
+done
+[ $# -gt 0 ] || { echo "usage: on-pc [--back PATH]... [--] CMD..." >&2; exit 2; }
+
+if [ "$(hostname -s 2>/dev/null || hostname)" = "$host" ]; then exec "$@"; fi
+
+root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
+case "$root" in
+  "$HOME"/*) rel="${root#"$HOME"/}" ;;
+  *) echo "on-pc: $root is outside your home folder; on-pc only mirrors projects under ~" >&2; exit 2 ;;
+esac
+here="$(pwd -P)"; sub="${here#"$root"}"; sub="${sub#/}"
+remote_root="on-pc/$rel"
+
+# Sync up: the whole tree including .git (so git works there), minus what .gitignore excludes.
+ssh "$host" "mkdir -p $(printf '%q' "$remote_root")"
+rsync -az --delete --filter=':- .gitignore' "$root/" "$host:$remote_root/"
+
+cmd="$(printf '%q ' "$@")"
+dir="$remote_root${sub:+/$sub}"
+status=0
+ssh -t "$host" "cd $(printf '%q' "$dir") && exec \"\$SHELL\" -lc $(printf '%q' "$cmd")" || status=$?
+
+for p in ${back[@]+"${back[@]}"}; do
+  case "$p" in /*|*..*) echo "on-pc: --back $p must be a relative path inside the project" >&2; [ "$status" -ne 0 ] || status=2; continue ;; esac
+  mkdir -p "$(dirname "$p")"
+  rsync -az "$host:$dir/$p" "$(dirname "$p")/" || status=$((status ? status : 1))
+done
+exit "$status"
