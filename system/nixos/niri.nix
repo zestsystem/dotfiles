@@ -11,6 +11,9 @@
 }:
 let
   user = config.zestsystem.username;
+  # Drop the image in the repo as wallpapers/current (any format swaybg reads: jpg, png, webp).
+  # Without it, put one at ~/.local/share/wallpaper by hand; either way that path is what's shown.
+  wallpaperSrc = ../../wallpapers/current;
 in
 {
   programs.niri.enable = lib.mkDefault true;
@@ -29,7 +32,16 @@ in
       pkgs.xwayland-satellite # X11 apps (Steam, older apps); niri starts it on demand
       pkgs.playerctl
       pkgs.brightnessctl
+      pkgs.swaybg # wallpaper
     ];
+
+    xdg.dataFile."wallpaper" = lib.mkIf (builtins.pathExists wallpaperSrc) { source = wallpaperSrc; };
+    # Same image behind the GNOME fallback session.
+    dconf.settings."org/gnome/desktop/background" = {
+      picture-uri = "file:///home/${user}/.local/share/wallpaper";
+      picture-uri-dark = "file:///home/${user}/.local/share/wallpaper";
+      picture-options = "zoom";
+    };
 
     xdg.configFile."waybar/config.jsonc".text = builtins.toJSON {
       layer = "top";
@@ -90,6 +102,7 @@ in
       }
       screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d %H-%M-%S.png"
 
+      spawn-at-startup "swaybg" "-m" "fill" "-c" "#0f0015" "-i" "/home/${user}/.local/share/wallpaper"
       spawn-at-startup "waybar"
       spawn-at-startup "mako"
       // Screens off after 15 idle minutes; the machine itself never sleeps.
