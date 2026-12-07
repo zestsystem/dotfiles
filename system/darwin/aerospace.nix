@@ -113,10 +113,17 @@ in
         outer.top = 8;
         outer.bottom = 8;
       };
-      on-window-detected = pkgs.lib.mapAttrsToList (_: id: {
-        "if".app-id = id;
-        run = [ "move-node-to-workspace 3" ];
-      }) voidpetApps;
+      # New windows float at their normal size, like plain macOS; Hyper+V tiles one when wanted.
+      # Only the first matching rule runs, so the Voidpet rules float too.
+      on-window-detected =
+        pkgs.lib.mapAttrsToList (_: id: {
+          "if".app-id = id;
+          run = [
+            "layout floating"
+            "move-node-to-workspace 3"
+          ];
+        }) voidpetApps
+        ++ [ { run = [ "layout floating" ]; } ];
       mode.main.binding =
         {
           # Apps
