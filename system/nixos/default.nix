@@ -130,7 +130,7 @@ in
           pkgs.gemini-cli
           pkgs.opencode
           newer.antigravity-ide
-          newer.t3code
+          (import ../../pkgs/t3code.nix { pkgs = newer; })
         ];
         # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).
         home.file."justfile".text = ''
