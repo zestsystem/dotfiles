@@ -11,6 +11,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/master";
     # Node 22.23.4 security floor (2026-10-23, CVE-2026-111497 Brotli RCE) without bumping all of nixpkgs.
     nixpkgs-node.url = "github:NixOS/nixpkgs/3a740d481af408c8a587d626516e1a96e80d0375";
+    # NixOS kernel only: Linux 7.1+ is needed for the MT7927 Bluetooth on the X870E workstation.
+    nixpkgs-linux.url = "github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c";
     zestsystem-nvim.url = "github:zestsystem/zestsystem.nvim";
   };
 

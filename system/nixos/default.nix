@@ -28,9 +28,28 @@ in
 
     networking.networkmanager.enable = lib.mkDefault true;
     hardware.bluetooth.enable = lib.mkDefault true;
-    # Newest kernel for recent hardware (e.g. the MediaTek Wi-Fi/Bluetooth combo on X870E boards).
-    boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
+    # Newest kernel from a newer nixpkgs pin: MT7927 (X870E onboard) Bluetooth needs Linux 7.1+,
+    # and the main pin's newest kernel is older than that.
+    boot.kernelPackages = lib.mkDefault inputs.nixpkgs-linux.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_latest;
     hardware.enableRedistributableFirmware = lib.mkDefault true;
+    # MediaTek MT7927 (MT6639) Bluetooth on X870E boards: the driver is in Linux 7.1+, but its
+    # firmware is not in linux-firmware yet (draft MR !946), so fetch it pinned by commit and hash.
+    hardware.firmware = [
+      (pkgs.runCommand "mt7927-bt-firmware" {
+        src = pkgs.fetchurl {
+          url = "https://gitlab.com/jetm/linux-firmware/-/raw/77ad2a92acf2ac3e5ea47432b43d925ff99db909/mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin";
+          sha256 = "669c5c99a0c59c85c1285d3d1b8b31915c2d31341a2244f4eddcbfd60ffbbc76";
+        };
+      } "install -Dm644 $src $out/lib/firmware/mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin")
+    ];
+    # Always-on workstation: never sleep (GNOME would otherwise auto-suspend).
+    systemd.sleep.settings.Sleep = {
+      AllowSuspend = "no";
+      AllowHibernation = "no";
+      AllowHybridSleep = "no";
+      AllowSuspendThenHibernate = "no";
+    };
+    services.displayManager.gdm.autoSuspend = false;
     services.fwupd.enable = lib.mkDefault true;
     services.libinput.enable = lib.mkDefault true;
     services.power-profiles-daemon.enable = lib.mkDefault true;
@@ -70,6 +89,17 @@ in
           pkgs.codex
           pkgs.claude-code
         ];
+        # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).
+        home.file."justfile".text = ''
+          # Pull the latest dotfiles from GitHub, then rebuild and switch.
+          update:
+              cd /etc/nixos && sudo nix flake update dotfiles
+              sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+
+          # Rebuild and switch without pulling new dotfiles.
+          rebuild:
+              sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+        '';
       };
     };
   };
