@@ -35,6 +35,10 @@ in
 
   # Per-user options (AeroSpace, defaults) apply to this user now that activation runs as root.
   system.primaryUser = username;
+  # mac-app-util's root post-activation step (an SBCL program) dies with "failed to allocate
+  # 1048576 bytes at 0x300100000" on this Mac, failing every switch at the very end. Skip the
+  # system-level trampolines; Home Manager's per-user ones are unaffected.
+  services.mac-app-util.enable = false;
 
   nixpkgs = {
     config.allowUnfree = true;
