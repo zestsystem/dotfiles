@@ -13,7 +13,7 @@ latest=${latest#v}
 current=$(sed -n 's/^  version = "\(.*\)";/\1/p' "$t3")
 if [ "$latest" != "$current" ]; then
   src=$(nix flake prefetch --json "github:pingdotgg/t3code/v$latest" | jq -r .hash)
-  sed -i "s|^  version = \".*\";|  version = \"$latest\";|; s|^  srcHash = \".*\";|  srcHash = \"$src\";|; s|^  pnpmHash = .*;|  pnpmHash = pkgs.lib.fakeHash;|" "$t3"
+  sed -i "s|^  version = \".*\";|  version = \"$latest\";|; s|^  srcHash = \".*\";|  srcHash = \"$src\";|; s|^  pnpmHash = .*;|  pnpmHash = pkgs.lib.fakeHash;|; s|^  cargoHash = .*;|  cargoHash = pkgs.lib.fakeHash;|" "$t3"
   echo "t3code: $current -> $latest"
 fi
 if grep -q 'pnpmHash = pkgs.lib.fakeHash;' "$t3"; then
@@ -23,6 +23,14 @@ if grep -q 'pnpmHash = pkgs.lib.fakeHash;' "$t3"; then
   [ -n "$got" ] || { echo "t3code: could not get the pnpm deps hash:" >&2; tail -n 40 <<<"$out" >&2; exit 1; }
   sed -i "s|^  pnpmHash = .*;|  pnpmHash = \"$got\";|" "$t3"
   echo "t3code: pnpm deps $got"
+fi
+
+if grep -q 'cargoHash = pkgs.lib.fakeHash;' "$t3"; then
+  out=$(nix build --no-link --impure --expr "$pin_expr (import ./$t3 { inherit pkgs; }).resourceMonitor.cargoDeps" 2>&1) || true
+  got=$(sed -n 's/.*got: *\(sha256-[A-Za-z0-9+/=]*\).*/\1/p' <<<"$out" | head -n 1)
+  [ -n "$got" ] || { echo "t3code: could not get the cargo hash:" >&2; tail -n 40 <<<"$out" >&2; exit 1; }
+  sed -i "s|^  cargoHash = .*;|  cargoHash = \"$got\";|" "$t3"
+  echo "t3code: cargo deps $got"
 fi
 
 # --- Antigravity IDE ---------------------------------------------------------

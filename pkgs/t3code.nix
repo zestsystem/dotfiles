@@ -1,11 +1,13 @@
 # T3 Code ahead of nixpkgs (which still ships 0.1.8): nixpkgs' own recipe, newer release.
 # To bump: set version, the source hash (`nix hash path` of the tag's tree, or let a build print it),
-# and set pnpmHash to lib.fakeHash once; the first build fails printing "got: sha256-…" for it.
+# and set pnpmHash and cargoHash to lib.fakeHash; scripts/update-apps.sh fills both in.
 { pkgs }:
 let
   version = "0.1.14";
   srcHash = "sha256-sR8dtnMN4GgSDIxpHf184n5LmclPPLGXsw+twSI/IlE=";
   pnpmHash = "sha256-OOWOuXgI5fEcdAF+SjJnJW5waKB9vMxHHYk1JtesL1o=";
+  # The resource-monitor sidecar's Rust crates (same source tree, own fingerprint).
+  cargoHash = pkgs.lib.fakeHash;
 
   unwrapped = pkgs.t3code.unwrapped.overrideAttrs (
     final: prev: {
@@ -29,5 +31,15 @@ let
       };
     }
   );
+  resourceMonitor = pkgs.rustPlatform.buildRustPackage {
+    pname = "t3code-resource-monitor";
+    inherit version cargoHash;
+    inherit (unwrapped) src;
+    sourceRoot = "${unwrapped.src.name}/native/resource-monitor";
+    meta.mainProgram = "t3-resource-monitor";
+  };
 in
-pkgs.t3code.override { t3code-unwrapped = unwrapped; }
+pkgs.t3code.override {
+  t3code-unwrapped = unwrapped;
+  t3code-resource-monitor = resourceMonitor;
+}
