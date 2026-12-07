@@ -7,7 +7,7 @@ let
   srcHash = "sha256-sR8dtnMN4GgSDIxpHf184n5LmclPPLGXsw+twSI/IlE=";
   pnpmHash = "sha256-OOWOuXgI5fEcdAF+SjJnJW5waKB9vMxHHYk1JtesL1o=";
   # The resource-monitor sidecar's Rust crates (same source tree, own fingerprint).
-  cargoHash = pkgs.lib.fakeHash;
+  cargoHash = "sha256-QartZALjE2BxgfKcV3CJjtG6oSNE/Vcbz2ESx1UrRbk=";
 
   unwrapped = pkgs.t3code.unwrapped.overrideAttrs (
     final: prev: {
