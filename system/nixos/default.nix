@@ -129,7 +129,7 @@ in
           pkgs.stripe-cli
           pkgs.gemini-cli
           pkgs.opencode
-          newer.antigravity-ide
+          (import ../../pkgs/antigravity.nix { pkgs = newer; })
           (import ../../pkgs/t3code.nix { pkgs = newer; })
         ];
         # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).

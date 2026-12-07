@@ -1,0 +1,27 @@
+# Daily: bump T3 Code and Antigravity IDE (pkgs/) to their newest releases and open a PR.
+name: app-updates
+on:
+  schedule:
+    - cron: "17 14 * * *" # 6:17am Pacific
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+      - run: scripts/update-apps.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto/app-updates
+          title: "apps: T3 Code / Antigravity updates"
+          commit-message: "apps: T3 Code / Antigravity updates"
+          body: "Automatic bump from the daily app-updates workflow. Merge, then `just update` on the PC."
+          delete-branch: true
