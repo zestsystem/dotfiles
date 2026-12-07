@@ -29,15 +29,26 @@ let
           "$state" | head -n 1
       }
 
-      count() { "$aero" list-windows --workspace "$1" --count; }
+      chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
-      # Wait (up to 10s) until workspace $1 holds more than $2 windows.
-      wait_for_window() {
-        for _ in $(seq 40); do
-          [ "$(count "$1")" -gt "$2" ] && return 0
+      ids() { "$aero" list-windows --all --app-bundle-id "$1" --format '%{window-id}' | sort; }
+
+      # Launch with "$@" and move the window it opens (a window id of app $2 not in the list before)
+      # onto workspace $1. Moving it by id works wherever AeroSpace first put it.
+      place() {
+        local ws=$1 app=$2 before id
+        shift 2
+        before=$(ids "$app")
+        nohup "$@" >/dev/null 2>&1 &
+        for _ in $(seq 60); do
+          id=$(comm -13 <(echo "$before") <(ids "$app") | head -n 1)
+          if [ -n "$id" ]; then
+            "$aero" move-node-to-workspace --window-id "$id" "$ws"
+            return 0
+          fi
           sleep 0.25
         done
-        echo "workspaces: no new window appeared on workspace $1" >&2
+        echo "workspaces: no new $app window for workspace $ws" >&2
       }
 
       "$aero" list-windows --all --format '%{window-id}' | while read -r id; do
@@ -48,13 +59,10 @@ let
         local ws=$1 name=$2 dir
         dir=$(profile_dir "$3")
         dir=''${dir:-Default}
-        "$aero" workspace "$ws"
-        n=$(count "$ws")
-        open -na "Google Chrome" --args --profile-directory="$dir" --new-window https://claude.ai
-        wait_for_window "$ws" "$n"
-        n=$(count "$ws")
-        nohup ${kitty} --title "$name" --directory "$HOME" >/dev/null 2>&1 &
-        wait_for_window "$ws" "$n"
+        # Chrome's own binary hands the window to the running Chrome; `open -na` would start a
+        # second Chrome on the same profile folder (and leave "Chrome didn't shut down correctly").
+        place "$ws" com.google.Chrome "$chrome" --profile-directory="$dir" --new-window https://claude.ai
+        place "$ws" net.kovidgoyal.kitty ${kitty} --title "$name" --directory "$HOME"
         echo "workspace $ws: $name (Chrome profile: $dir)"
       }
 
