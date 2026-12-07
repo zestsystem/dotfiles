@@ -1,5 +1,5 @@
-# Daily: move nixpkgs-linux to the newest nixos-unstable and T3 Code / Antigravity IDE (pkgs/)
-# to their newest releases, then commit to main. Machines pick it up with `just update`.
+# Daily: move nixpkgs-linux to the newest nixos-unstable and T3 Code (pkgs/) to its newest
+# release, then commit to main. Machines pick it up with `just update`.
 name: app-updates
 on:
   schedule:
@@ -25,5 +25,5 @@ jobs:
           git add -A pkgs flake.lock
           if git diff --cached --quiet; then echo "nothing to update"; exit 0; fi
           git -c user.name=app-updates -c user.email=app-updates@users.noreply.github.com \
-            commit -m "apps: daily update (nixos-unstable, T3 Code, Antigravity)"
+            commit -m "apps: daily update (nixos-unstable, T3 Code)"
           git push origin HEAD:main

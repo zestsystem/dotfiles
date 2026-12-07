@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bring pkgs/t3code.nix and pkgs/antigravity.json to the newest upstream releases.
+# Bring nixpkgs-linux and pkgs/t3code.nix to the newest upstream releases.
 # Run by .github/workflows/app-updates.yml; needs nix, jq, curl and gh (GH_TOKEN).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,16 +36,4 @@ if grep -q 'cargoHash = pkgs.lib.fakeHash;' "$t3"; then
   [ -n "$got" ] || { echo "t3code: could not get the cargo hash:" >&2; tail -n 40 <<<"$out" >&2; exit 1; }
   sed -i "s|^  cargoHash = .*;|  cargoHash = \"$got\";|" "$t3"
   echo "t3code: cargo deps $got"
-fi
-
-# --- Antigravity IDE ---------------------------------------------------------
-ag=pkgs/antigravity.json
-info=$(curl -fsSL https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/api/update/linux-x64/stable/latest)
-url=$(jq -r .url <<<"$info" | sed 's/ /%20/g')
-version=$(sed -n 's|.*/antigravity/stable/\([0-9.]*\)-[0-9]*/.*|\1|p' <<<"$url")
-sha=$(jq -r .sha256hash <<<"$info")
-[ -n "$version" ] && [ -n "$sha" ] || { echo "antigravity: unexpected update response" >&2; exit 1; }
-if [ "$version" != "$(jq -r .version "$ag")" ]; then
-  jq -n --arg v "$version" --arg u "$url" --arg s "$sha" '{version: $v, url: $u, sha256: $s}' > "$ag"
-  echo "antigravity: -> $version"
 fi
