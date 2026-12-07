@@ -120,6 +120,7 @@ in
           // Apps
           Ctrl+Alt+Shift+Super+T hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }
           Ctrl+Alt+Shift+Super+B hotkey-overlay-title="Chrome" { spawn "google-chrome-stable"; }
+          Ctrl+Alt+Shift+Super+C hotkey-overlay-title="Claude (personal)" { spawn "claude-web-personal"; }
           Ctrl+Alt+Shift+Super+A hotkey-overlay-title="T3 Code (AI)" { spawn "t3code-desktop"; }
           Super+Space hotkey-overlay-title="App launcher" { spawn "fuzzel"; }
           Ctrl+Super+Q hotkey-overlay-title="Lock screen" { spawn "swaylock" "-f" "-c" "0f0015"; }
