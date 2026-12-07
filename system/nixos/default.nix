@@ -70,6 +70,17 @@ in
           pkgs.codex
           pkgs.claude-code
         ];
+        # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).
+        home.file."justfile".text = ''
+          # Pull the latest dotfiles from GitHub, then rebuild and switch.
+          update:
+              cd /etc/nixos && sudo nix flake update dotfiles
+              sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+
+          # Rebuild and switch without pulling new dotfiles.
+          rebuild:
+              sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+        '';
       };
     };
   };
