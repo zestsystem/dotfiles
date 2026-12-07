@@ -152,6 +152,7 @@ in
           # Sizing and layout (no preset widths in AeroSpace: r flips the split instead)
           "${m}-r" = "layout tiles horizontal vertical";
           "${m}-f" = "fullscreen";
+          "${m}-enter" = "fullscreen"; # same key as the PC's true fullscreen
           "${m}-minus" = "resize smart -50";
           "${m}-equal" = "resize smart +50";
           "${m}-w" = "layout accordion tiles";

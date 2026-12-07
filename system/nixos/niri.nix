@@ -161,13 +161,11 @@ in
           // Sizing and layout
           Ctrl+Alt+Shift+Super+R { switch-preset-column-width; }
           Ctrl+Alt+Shift+Super+F { maximize-column; }
-          Ctrl+Alt+Shift+Super+G { fullscreen-window; }
+          Ctrl+Alt+Shift+Super+Return { fullscreen-window; }
           Ctrl+Alt+Shift+Super+Minus { set-column-width "-10%"; }
           Ctrl+Alt+Shift+Super+Equal { set-column-width "+10%"; }
           Ctrl+Alt+Shift+Super+W { toggle-column-tabbed-display; }
           Ctrl+Alt+Shift+Super+V { toggle-window-floating; }
-          Ctrl+Alt+Shift+Super+M { consume-or-expel-window-left; }
-          Ctrl+Alt+Shift+Super+E { center-column; }
 
           // Screenshots, like macOS (saved to ~/Pictures/Screenshots and copied)
           Print { screenshot; }
