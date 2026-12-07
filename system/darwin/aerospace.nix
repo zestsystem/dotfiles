@@ -8,6 +8,11 @@ let
   # kitty's own binary (the same package as programs.kitty, via useGlobalPkgs): `open -a kitty`
   # can resolve to a stale mac-app-util trampoline applet ("Press Run to run this script").
   kitty = "${pkgs.kitty}/bin/kitty";
+  # Apps that always live on the Voidpet workspace (3): Ando and Discord.
+  voidpetApps = {
+    Ando = "com.todesktop.251226pzrooli";
+    Discord = "com.hnc.Discord";
+  };
 
   # `workspaces` (or Hyper+D): one workspace per domain, 1 personal, 2 UTC, 3 Voidpet, each with a
   # Chrome window in that domain's Chrome profile (claude.ai open, signed in to that subscription)
@@ -69,6 +74,18 @@ let
       setup 1 personal 'person'
       setup 2 utc 'utc'
       setup 3 voidpet 'void'
+
+      # Voidpet's apps: start each if needed, then move all its windows to 3.
+      for app in ${pkgs.lib.concatStringsSep " " (pkgs.lib.mapAttrsToList (name: id: "${name}=${id}") voidpetApps)}; do
+        open -a "''${app%%=*}" || continue
+        for _ in $(seq 40); do
+          [ -n "$(ids "''${app#*=}")" ] && break
+          sleep 0.25
+        done
+        for id in $(ids "''${app#*=}"); do
+          "$aero" move-node-to-workspace --window-id "$id" 3
+        done
+      done
       "$aero" workspace 1
     '';
   };
@@ -96,6 +113,10 @@ in
         outer.top = 8;
         outer.bottom = 8;
       };
+      on-window-detected = pkgs.lib.mapAttrsToList (_: id: {
+        "if".app-id = id;
+        run = [ "move-node-to-workspace 3" ];
+      }) voidpetApps;
       mode.main.binding =
         {
           # Apps
