@@ -19,7 +19,7 @@ From this checkout:
 just darwin work switch
 ```
 
-## ThinkPad X1 Carbon: first setup
+## NixOS workstation: first setup
 
 1. Install NixOS using the graphical USB installer. Choose **GNOME** and create
    your normal user (the example below uses `mikeyim`). Reboot into the installed
@@ -43,7 +43,7 @@ just darwin work switch
    instead of replacing it. Your checkout can also live at `~/.config` as on the
    Mac, but there is no need to move existing desktop application settings.
 
-4. Back up `/etc/nixos`, then copy `templates/thinkpad/flake.nix` from this repo
+4. Back up `/etc/nixos`, then copy `templates/workstation/flake.nix` from this repo
    into `/etc/nixos/flake.nix`. The template imports the existing installer
    configuration and the shared module; it does not repartition anything.
    If `/etc/nixos/flake.nix` already exists, integrate these inputs/modules into
@@ -52,8 +52,8 @@ just darwin work switch
 5. Build before activating:
 
    ```sh
-   sudo env NIX_CONFIG='experimental-features = nix-command flakes' nixos-rebuild build --flake /etc/nixos#thinkpad
-   sudo env NIX_CONFIG='experimental-features = nix-command flakes' nixos-rebuild switch --flake /etc/nixos#thinkpad
+   sudo env NIX_CONFIG='experimental-features = nix-command flakes' nixos-rebuild build --flake /etc/nixos#workstation
+   sudo env NIX_CONFIG='experimental-features = nix-command flakes' nixos-rebuild switch --flake /etc/nixos#workstation
    ```
 
    Both bootstrap commands enable flakes explicitly: building alone does not
@@ -67,17 +67,17 @@ snapshotted in the Nix store; refresh its lock after editing that checkout.
 
 ## Updates
 
-The ThinkPad's `/etc/nixos/flake.lock` pins both dotfiles and software versions.
+The workstation's `/etc/nixos/flake.lock` pins both dotfiles and software versions.
 Pulling your shell checkout alone does not update that system lock:
 
 ```sh
 cd /etc/nixos
 sudo nix flake update dotfiles
-sudo nixos-rebuild build --flake .#thinkpad
-sudo nixos-rebuild switch --flake .#thinkpad
+sudo nixos-rebuild build --flake .#workstation
+sudo nixos-rebuild switch --flake .#workstation
 ```
 
-From the dotfiles checkout, `just nixos` also switches `/etc/nixos#thinkpad`.
+From the dotfiles checkout, `just nixos` also switches `/etc/nixos#workstation`.
 Package versions remain pinned by the dotfiles' own `flake.lock`; updating its
 Nixpkgs input is a separate reviewed change.
 

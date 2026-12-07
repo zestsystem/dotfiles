@@ -24,6 +24,11 @@ in
     default = "mikeyim";
     description = "Existing login account that receives the shared dotfiles.";
   };
+  options.zestsystem.hostName = lib.mkOption {
+    type = lib.types.str;
+    default = "workstation";
+    description = "Machine name (also its Tailscale name, which on-pc connects to).";
+  };
 
   config = {
     # Keep disks, bootloader, stateVersion, and hardware in the installer config.
@@ -34,6 +39,8 @@ in
     nixpkgs.config.allowUnfree = true;
     nixpkgs.overlays = [ (import ../shared/overlays.nix) ];
 
+    # Beats the installer's plain `networking.hostName` without needing an edit there.
+    networking.hostName = lib.mkOverride 60 cfg.hostName;
     networking.networkmanager.enable = lib.mkDefault true;
     hardware.bluetooth.enable = lib.mkDefault true;
     # Newest kernel from a newer nixpkgs pin: MT7927 (X870E onboard) Bluetooth needs Linux 7.1+,
@@ -130,11 +137,11 @@ in
           # Pull the latest dotfiles from GitHub, then rebuild and switch.
           update:
               cd /etc/nixos && sudo nix flake update dotfiles
-              sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+              sudo nixos-rebuild switch --flake /etc/nixos#workstation
 
           # Rebuild and switch without pulling new dotfiles.
           rebuild:
-              sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+              sudo nixos-rebuild switch --flake /etc/nixos#workstation
         '';
       };
     };

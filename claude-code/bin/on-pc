@@ -10,11 +10,11 @@
 # never edit inside ~/on-pc on the workstation; work in a real clone there instead.
 # Already on the workstation: runs CMD in place.
 #
-# Host: $ON_PC_HOST (the workstation's Tailscale name), default "nixos".
+# Host: $ON_PC_HOST (the workstation's Tailscale name), default "workstation".
 # Needs: Tailscale on both machines, `sudo tailscale up --ssh` once on the workstation, rsync on both.
 set -euo pipefail
 
-host="${ON_PC_HOST:-nixos}"
+host="${ON_PC_HOST:-workstation}"
 back=()
 while [ $# -gt 0 ]; do
   case "$1" in

@@ -16,6 +16,6 @@ secrets:
         echo "SSH key bootstrapped"; \
     fi
 
-# Run on the ThinkPad after installing the template in /etc/nixos.
+# Run on the workstation after installing the template in /etc/nixos.
 nixos command="switch":
-    sudo nixos-rebuild {{command}} --flake /etc/nixos#thinkpad
+    sudo nixos-rebuild {{command}} --flake /etc/nixos#workstation
