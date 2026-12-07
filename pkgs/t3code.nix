@@ -29,6 +29,15 @@ let
         fetcherVersion = 5;
         hash = pnpmHash;
       };
+      # nixpkgs' recipe rewrites the dev server's "localhost" default to "127.0.0.1" with
+      # --replace-fail; upstream 0.1.14 already defaults to 127.0.0.1 and reworded the line,
+      # so the substitution fails the build. Make it tolerant, then assert the default holds.
+      postPatch =
+        builtins.replaceStrings [ "--replace-fail" ] [ "--replace-quiet" ] (prev.postPatch or "")
+        + ''
+          grep -qF '"127.0.0.1"' apps/web/vite.config.ts \
+            || { echo "t3code: vite dev host no longer defaults to 127.0.0.1" >&2; exit 1; }
+        '';
     }
   );
   resourceMonitor = pkgs.rustPlatform.buildRustPackage {

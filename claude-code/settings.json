@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "afplay /System/Library/Sounds/Glass.aiff"
+            "command": "if command -v afplay >/dev/null; then afplay /System/Library/Sounds/Glass.aiff; elif command -v notify-send >/dev/null; then notify-send 'Claude Code' 'Needs your attention'; fi; true"
           }
         ]
       }
