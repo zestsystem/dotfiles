@@ -48,9 +48,9 @@
 
       flake = {
         nixosModules.default = import ./system/nixos { inherit inputs; };
-        templates.thinkpad = {
-          path = ./templates/thinkpad;
-          description = "Add shared dotfiles to an installed NixOS ThinkPad";
+        templates.workstation = {
+          path = ./templates/workstation;
+          description = "Add shared dotfiles to the installed NixOS workstation";
         };
         darwinConfigurations = {
           work-darwin = systems.mkDarwin {
