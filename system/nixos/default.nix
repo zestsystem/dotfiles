@@ -122,7 +122,7 @@ in
           # Claude Code itself is the native self-updating install (claude-code.nix), not nixpkgs'.
           # Linux equivalents of the Mac workstation's apps and CLIs (iOS tooling stays on the Mac).
           pkgs.discord
-          pkgs.google-chrome
+          newer.google-chrome # tracks the nixpkgs-linux pin; the main pin lags months behind
           pkgs.slack
           pkgs.code-cursor
           pkgs.android-studio
