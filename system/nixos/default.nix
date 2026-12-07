@@ -114,6 +114,11 @@ in
         imports = [ (import ../shared/home-manager.nix { inherit inputs; }) ];
         home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [
           pkgs.codex
+          # The Mac ships these; the claude-code hooks and bin scripts need them here too
+          # (account-guard runs python3 on every tool call; worktree-sweep uses lsof).
+          pkgs.python3
+          pkgs.lsof
+          pkgs.libnotify # notify-send, for the Notification hook (mako displays it)
           # Claude Code itself is the native self-updating install (claude-code.nix), not nixpkgs'.
           # Linux equivalents of the Mac workstation's apps and CLIs (iOS tooling stays on the Mac).
           pkgs.discord
