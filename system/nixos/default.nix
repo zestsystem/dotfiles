@@ -95,6 +95,9 @@ in
     programs.zsh.enable = true;
     # Run prebuilt dynamically linked binaries, e.g. the native Claude Code install in ~/.local/bin.
     programs.nix-ld.enable = lib.mkDefault true;
+    # ~/.local/bin on every login shell's PATH, not just zsh's: T3 Code's SSH environments start
+    # agents through `sh -lc`, which must find the native `claude` installed there.
+    environment.localBinInPath = true;
     programs.steam.enable = lib.mkDefault true;
     # Docker instead of the Mac's OrbStack.
     virtualisation.docker.enable = lib.mkDefault true;
