@@ -77,6 +77,8 @@ in
     ++ lib.optional pkgs.stdenv.isLinux {
       # settings.json hooks and PATH expect ~/.config/claude-code/bin (the repo checkout on macOS).
       ".config/claude-code/bin".source = ../../claude-code/bin;
+      # CLAUDE.md imports ~/.config/agents/PROTOCOL.md.
+      ".config/agents".source = ../../agents;
     }
   );
   home.packages = lib.optionals pkgs.stdenv.isLinux (

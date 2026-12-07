@@ -50,7 +50,7 @@ in
       AllowSuspendThenHibernate = "no";
     };
     services.displayManager.gdm.autoSuspend = false;
-    # Private network with the Mac (and phone): sign in once with `sudo tailscale up`.
+    # Private network with the Mac (and phone): sign in once with `sudo tailscale up --ssh` (on-pc uses Tailscale SSH).
     services.tailscale.enable = lib.mkDefault true;
     services.fwupd.enable = lib.mkDefault true;
     services.libinput.enable = lib.mkDefault true;
@@ -83,6 +83,7 @@ in
     environment.systemPackages = [
       (import ../shared/tmux-sessionizer.nix { inherit pkgs; })
       pkgs.nixfmt
+      pkgs.rsync # on-pc mirrors projects here from the Mac
     ];
 
     home-manager = {
