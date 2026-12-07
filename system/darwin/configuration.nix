@@ -5,6 +5,8 @@ let
   tmux-sessionizer = import ../shared/tmux-sessionizer.nix { inherit pkgs; };
 in
 {
+  imports = [ ./aerospace.nix ];
+
   nix = {
     package = pkgs.lix;
     settings = {
