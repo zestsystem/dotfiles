@@ -122,6 +122,7 @@ in
           # Apps
           "${m}-t" = "exec-and-forget ${kitty} --directory ~";
           "${m}-b" = "exec-and-forget open -a 'Google Chrome'";
+          "${m}-a" = "exec-and-forget open -b com.t3tools.t3code"; # T3 Code (AI)
           "${m}-d" = "exec-and-forget ${domainWorkspaces}/bin/workspaces";
 
           # Windows: focus with h/j/k/l, move with the row above (y/u/i/o)
