@@ -134,6 +134,16 @@ in
       merge.conflictstyle = "diff3";
       push.autoSetupRemote = true;
       rebase.autoStash = true;
+      # gh's login doubles as git's GitHub HTTPS credentials (what `gh auth setup-git` would
+      # write, but this config is read-only). The empty entry clears any system helper first.
+      credential."https://github.com".helper = [
+        ""
+        "!${pkgs.gh}/bin/gh auth git-credential"
+      ];
+      credential."https://gist.github.com".helper = [
+        ""
+        "!${pkgs.gh}/bin/gh auth git-credential"
+      ];
     };
   };
 
