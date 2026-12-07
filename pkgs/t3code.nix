@@ -5,7 +5,7 @@
 let
   version = "0.1.14";
   srcHash = "sha256-sR8dtnMN4GgSDIxpHf184n5LmclPPLGXsw+twSI/IlE=";
-  pnpmHash = pkgs.lib.fakeHash;
+  pnpmHash = "sha256-OOWOuXgI5fEcdAF+SjJnJW5waKB9vMxHHYk1JtesL1o=";
 
   unwrapped = pkgs.t3code.unwrapped.overrideAttrs (
     final: prev: {
