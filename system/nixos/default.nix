@@ -76,6 +76,9 @@ in
     services.displayManager.gdm.autoSuspend = false;
     # Private network with the Mac (and phone): sign in once with `sudo tailscale up --ssh` (on-pc uses Tailscale SSH).
     services.tailscale.enable = lib.mkDefault true;
+    # Lets your own user (not just root) run `tailscale serve`, which T3 Code's "Tailscale HTTPS"
+    # needs so the phone app can pair with the workstation over the tailnet.
+    services.tailscale.extraSetFlags = [ "--operator=${cfg.username}" ];
     services.fwupd.enable = lib.mkDefault true;
     # Its one-shot metadata refresh can fail (network/LVFS) and made `nixos-rebuild switch` exit 4,
     # stopping `just update`; leave it to its timer instead of starting it on every switch.
