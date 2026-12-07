@@ -1,8 +1,7 @@
 # niri: scrollable-tiling Wayland session (pick "Niri" on the login screen; GNOME stays as a fallback).
-# Same physical keys as the Mac's AeroSpace (system/darwin/aerospace.nix) on the Kinesis Advantage 360:
-# window management is Ctrl+Alt (Ctrl+Option on the Mac, one left-thumb chord), so Super stays free
-# like Cmd on the Mac, and bare Alt stays with tmux-tilish. Super does what Cmd does on the Mac:
-# Super+Space launcher, Ctrl+Super+Q lock, Super+Shift+4/5 screenshots. Ctrl+Alt+Shift+/ lists all.
+# Window management is Hyper (Ctrl+Alt+Shift+Super), one Kinesis thumb key, with the same letters as
+# AeroSpace on the Mac. Nothing else uses Hyper, so tmux (Ctrl+A), tilish (Alt), Neovim (Space) and
+# Super (= Cmd on the Mac: Super+Space launcher, Ctrl+Super+Q lock, Super+Shift+3/4/5) stay free.
 {
   config,
   lib,
@@ -114,84 +113,67 @@ in
       spawn-at-startup "swayidle" "-w" "timeout" "900" "niri msg action power-off-monitors"
 
       binds {
-          Ctrl+Alt+Shift+Slash { show-hotkey-overlay; }
+          // Hyper = Ctrl+Alt+Shift+Super, sent by one Kinesis thumb key (left Home). Same letters as
+          // AeroSpace on the Mac (system/darwin/aerospace.nix). Hyper+/ lists every binding.
+          Ctrl+Alt+Shift+Super+Slash { show-hotkey-overlay; }
 
           // Apps
-          Ctrl+Alt+Return hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }
+          Ctrl+Alt+Shift+Super+T hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }
+          Ctrl+Alt+Shift+Super+B hotkey-overlay-title="Chrome" { spawn "google-chrome-stable"; }
+          Ctrl+Alt+Shift+Super+C hotkey-overlay-title="Claude (personal)" { spawn "claude-web-personal"; }
           Super+Space hotkey-overlay-title="App launcher" { spawn "fuzzel"; }
-          Ctrl+Alt+B hotkey-overlay-title="Chrome" { spawn "google-chrome-stable"; }
-          Ctrl+Alt+Shift+B hotkey-overlay-title="Firefox" { spawn "firefox"; }
-          Ctrl+Alt+Super+1 hotkey-overlay-title="Claude (personal)" { spawn "claude-web-personal"; }
-          Ctrl+Alt+Super+2 hotkey-overlay-title="Claude (UTC)" { spawn "claude-web-utc"; }
-          Ctrl+Alt+Super+3 hotkey-overlay-title="Claude (Voidpet)" { spawn "claude-web-voidpet"; }
           Ctrl+Super+Q hotkey-overlay-title="Lock screen" { spawn "swaylock" "-f" "-c" "0f0015"; }
 
-          // Windows: close, focus and move (vim keys and arrows)
-          Ctrl+Alt+Q { close-window; }
-          Ctrl+Alt+H { focus-column-left; }
-          Ctrl+Alt+J { focus-window-or-workspace-down; }
-          Ctrl+Alt+K { focus-window-or-workspace-up; }
-          Ctrl+Alt+L { focus-column-right; }
-          Ctrl+Alt+Left { focus-column-left; }
-          Ctrl+Alt+Down { focus-window-or-workspace-down; }
-          Ctrl+Alt+Up { focus-window-or-workspace-up; }
-          Ctrl+Alt+Right { focus-column-right; }
-          Ctrl+Alt+Shift+H { move-column-left; }
-          Ctrl+Alt+Shift+J { move-window-down-or-to-workspace-down; }
-          Ctrl+Alt+Shift+K { move-window-up-or-to-workspace-up; }
-          Ctrl+Alt+Shift+L { move-column-right; }
-          Ctrl+Alt+Home { focus-column-first; }
-          Ctrl+Alt+End { focus-column-last; }
+          // Windows: focus with H/J/K/L, move with the row above (Y/U/I/O)
+          Ctrl+Alt+Shift+Super+Q { close-window; }
+          Ctrl+Alt+Shift+Super+H { focus-column-left; }
+          Ctrl+Alt+Shift+Super+J { focus-window-or-workspace-down; }
+          Ctrl+Alt+Shift+Super+K { focus-window-or-workspace-up; }
+          Ctrl+Alt+Shift+Super+L { focus-column-right; }
+          Ctrl+Alt+Shift+Super+Y { move-column-left; }
+          Ctrl+Alt+Shift+Super+U { move-window-down-or-to-workspace-down; }
+          Ctrl+Alt+Shift+Super+I { move-window-up-or-to-workspace-up; }
+          Ctrl+Alt+Shift+Super+O { move-column-right; }
+          Ctrl+Alt+Shift+Super+Left { focus-monitor-left; }
+          Ctrl+Alt+Shift+Super+Right { focus-monitor-right; }
 
-          // Monitors
-          Ctrl+Alt+Super+H { focus-monitor-left; }
-          Ctrl+Alt+Super+L { focus-monitor-right; }
-          Ctrl+Alt+Super+Shift+H { move-column-to-monitor-left; }
-          Ctrl+Alt+Super+Shift+L { move-column-to-monitor-right; }
-
-          // Workspaces (vertical stack per monitor)
-          Ctrl+Alt+1 { focus-workspace 1; }
-          Ctrl+Alt+2 { focus-workspace 2; }
-          Ctrl+Alt+3 { focus-workspace 3; }
-          Ctrl+Alt+4 { focus-workspace 4; }
-          Ctrl+Alt+5 { focus-workspace 5; }
-          Ctrl+Alt+6 { focus-workspace 6; }
-          Ctrl+Alt+7 { focus-workspace 7; }
-          Ctrl+Alt+8 { focus-workspace 8; }
-          Ctrl+Alt+9 { focus-workspace 9; }
-          Ctrl+Alt+Shift+1 { move-column-to-workspace 1; }
-          Ctrl+Alt+Shift+2 { move-column-to-workspace 2; }
-          Ctrl+Alt+Shift+3 { move-column-to-workspace 3; }
-          Ctrl+Alt+Shift+4 { move-column-to-workspace 4; }
-          Ctrl+Alt+Shift+5 { move-column-to-workspace 5; }
-          Ctrl+Alt+Shift+6 { move-column-to-workspace 6; }
-          Ctrl+Alt+Shift+7 { move-column-to-workspace 7; }
-          Ctrl+Alt+Shift+8 { move-column-to-workspace 8; }
-          Ctrl+Alt+Shift+9 { move-column-to-workspace 9; }
-          Ctrl+Alt+Tab { focus-workspace-previous; }
-          Ctrl+Alt+O repeat=false { toggle-overview; }
+          // Workspaces: N/P like tmux, Ctrl+arrows like macOS Spaces, Ctrl+Up like Mission Control
+          Ctrl+Alt+Shift+Super+N { focus-workspace-down; }
+          Ctrl+Alt+Shift+Super+P { focus-workspace-up; }
+          Ctrl+Alt+Shift+Super+BracketRight { move-column-to-workspace-down; }
+          Ctrl+Alt+Shift+Super+BracketLeft { move-column-to-workspace-up; }
+          Ctrl+Alt+Shift+Super+Tab { focus-workspace-previous; }
+          Ctrl+Alt+Shift+Super+1 { focus-workspace 1; }
+          Ctrl+Alt+Shift+Super+2 { focus-workspace 2; }
+          Ctrl+Alt+Shift+Super+3 { focus-workspace 3; }
+          Ctrl+Alt+Shift+Super+4 { focus-workspace 4; }
+          Ctrl+Alt+Shift+Super+5 { focus-workspace 5; }
+          Ctrl+Alt+Shift+Super+6 { focus-workspace 6; }
+          Ctrl+Alt+Shift+Super+7 { focus-workspace 7; }
+          Ctrl+Alt+Shift+Super+8 { focus-workspace 8; }
+          Ctrl+Alt+Shift+Super+9 { focus-workspace 9; }
+          Ctrl+Right { focus-workspace-down; }
+          Ctrl+Left { focus-workspace-up; }
+          Ctrl+Shift+Right { move-column-to-workspace-down; }
+          Ctrl+Shift+Left { move-column-to-workspace-up; }
+          Ctrl+Up repeat=false { toggle-overview; }
 
           // Sizing and layout
-          Ctrl+Alt+R { switch-preset-column-width; }
-          Ctrl+Alt+F { maximize-column; }
-          Ctrl+Alt+Shift+F { fullscreen-window; }
-          Ctrl+Alt+C { center-column; }
-          Ctrl+Alt+Minus { set-column-width "-10%"; }
-          Ctrl+Alt+Equal { set-column-width "+10%"; }
-          Ctrl+Alt+Shift+Minus { set-window-height "-10%"; }
-          Ctrl+Alt+Shift+Equal { set-window-height "+10%"; }
-          Ctrl+Alt+BracketLeft { consume-or-expel-window-left; }
-          Ctrl+Alt+BracketRight { consume-or-expel-window-right; }
-          Ctrl+Alt+W { toggle-column-tabbed-display; }
-          Ctrl+Alt+V { toggle-window-floating; }
-          Ctrl+Alt+Shift+V { switch-focus-between-floating-and-tiling; }
+          Ctrl+Alt+Shift+Super+R { switch-preset-column-width; }
+          Ctrl+Alt+Shift+Super+F { maximize-column; }
+          Ctrl+Alt+Shift+Super+G { fullscreen-window; }
+          Ctrl+Alt+Shift+Super+Minus { set-column-width "-10%"; }
+          Ctrl+Alt+Shift+Super+Equal { set-column-width "+10%"; }
+          Ctrl+Alt+Shift+Super+W { toggle-column-tabbed-display; }
+          Ctrl+Alt+Shift+Super+V { toggle-window-floating; }
+          Ctrl+Alt+Shift+Super+M { consume-or-expel-window-left; }
+          Ctrl+Alt+Shift+Super+E { center-column; }
 
-          // Screenshots (saved to ~/Pictures/Screenshots and copied)
+          // Screenshots, like macOS (saved to ~/Pictures/Screenshots and copied)
           Print { screenshot; }
+          Super+Shift+3 { screenshot-screen; }
           Super+Shift+4 { screenshot; }
           Super+Shift+5 { screenshot; }
-          Ctrl+Print { screenshot-screen; }
-          Super+Shift+3 { screenshot-screen; }
           Alt+Print { screenshot-window; }
 
           // Media and volume
@@ -202,10 +184,9 @@ in
           XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
           XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
 
-          // Session
-          Ctrl+Alt+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
-          Ctrl+Alt+Shift+P { power-off-monitors; }
-          Ctrl+Alt+Shift+E { quit; }
+          // Session (Super+Shift+Q logs out, like Cmd+Shift+Q on the Mac)
+          Ctrl+Alt+Shift+Super+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+          Super+Shift+Q { quit; }
       }
     '';
   };
