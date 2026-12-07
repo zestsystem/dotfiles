@@ -1,7 +1,9 @@
 # AeroSpace tiling on the Mac, mirroring the niri keymap on the NixOS workstation
-# (system/nixos/niri.nix). Mod is Option (alt) here: Cmd combos belong to macOS.
+# (system/nixos/niri.nix). Mod is Ctrl+Option here (one thumb chord on the Kinesis 360): Cmd combos
+# belong to macOS, and bare Option+hjkl/1-9/Enter belong to tmux-tilish inside kitty.
 { ... }:
 let
+  m = "ctrl-alt";
   workspaces = map toString [ 1 2 3 4 5 6 7 8 9 ];
   perWorkspace =
     f: builtins.listToAttrs (map (n: { name = f.key n; value = f.cmd n; }) workspaces);
@@ -27,47 +29,47 @@ in
       mode.main.binding =
         {
           # Apps
-          alt-enter = "exec-and-forget open -na kitty";
-          alt-b = "exec-and-forget open -a 'Google Chrome'";
+          "${m}-enter" = "exec-and-forget open -na kitty";
+          "${m}-b" = "exec-and-forget open -a 'Google Chrome'";
 
           # Windows: close, focus and move (vim keys and arrows)
-          alt-q = "close";
-          alt-h = "focus left";
-          alt-j = "focus down";
-          alt-k = "focus up";
-          alt-l = "focus right";
-          alt-left = "focus left";
-          alt-down = "focus down";
-          alt-up = "focus up";
-          alt-right = "focus right";
-          alt-shift-h = "move left";
-          alt-shift-j = "move down";
-          alt-shift-k = "move up";
-          alt-shift-l = "move right";
+          "${m}-q" = "close";
+          "${m}-h" = "focus left";
+          "${m}-j" = "focus down";
+          "${m}-k" = "focus up";
+          "${m}-l" = "focus right";
+          "${m}-left" = "focus left";
+          "${m}-down" = "focus down";
+          "${m}-up" = "focus up";
+          "${m}-right" = "focus right";
+          "${m}-shift-h" = "move left";
+          "${m}-shift-j" = "move down";
+          "${m}-shift-k" = "move up";
+          "${m}-shift-l" = "move right";
 
           # Monitors
-          alt-ctrl-h = "focus-monitor left";
-          alt-ctrl-l = "focus-monitor right";
-          alt-ctrl-shift-h = "move-node-to-monitor left";
-          alt-ctrl-shift-l = "move-node-to-monitor right";
+          "${m}-cmd-h" = "focus-monitor left";
+          "${m}-cmd-l" = "focus-monitor right";
+          "${m}-cmd-shift-h" = "move-node-to-monitor left";
+          "${m}-cmd-shift-l" = "move-node-to-monitor right";
 
           # Workspaces
-          alt-tab = "workspace-back-and-forth";
+          "${m}-tab" = "workspace-back-and-forth";
 
-          # Sizing and layout (no preset widths in AeroSpace: alt-r flips the split instead)
-          alt-r = "layout tiles horizontal vertical";
-          alt-w = "layout accordion tiles";
-          alt-f = "fullscreen";
-          alt-minus = "resize smart -50";
-          alt-equal = "resize smart +50";
-          alt-v = "layout floating tiling";
+          # Sizing and layout (no preset widths in AeroSpace: Mod-r flips the split instead)
+          "${m}-r" = "layout tiles horizontal vertical";
+          "${m}-w" = "layout accordion tiles";
+          "${m}-f" = "fullscreen";
+          "${m}-minus" = "resize smart -50";
+          "${m}-equal" = "resize smart +50";
+          "${m}-v" = "layout floating tiling";
         }
         // perWorkspace {
-          key = n: "alt-${n}";
+          key = n: "${m}-${n}";
           cmd = n: "workspace ${n}";
         }
         // perWorkspace {
-          key = n: "alt-shift-${n}";
+          key = n: "${m}-shift-${n}";
           cmd = n: "move-node-to-workspace ${n}";
         };
     };
