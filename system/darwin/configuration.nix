@@ -9,6 +9,17 @@ in
 
   nix = {
     package = pkgs.lix;
+    # Store housekeeping: weekly cleanup of builds older than two weeks, then a weekly dedupe
+    # (auto-optimise-store stays off on macOS, where it can corrupt the store).
+    gc = {
+      automatic = true;
+      interval = [ { Weekday = 0; Hour = 3; Minute = 17; } ];
+      options = "--delete-older-than 14d";
+    };
+    optimise = {
+      automatic = true;
+      interval = [ { Weekday = 0; Hour = 4; Minute = 17; } ];
+    };
     settings = {
       auto-optimise-store = false;
       builders-use-substitutes = true;
