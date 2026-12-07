@@ -15,4 +15,7 @@ in
   imports = [ shared-config ];
 
   home.packages = shared-packages;
+  # mac-app-util's SBCL runtime fails to start on this Mac ("failed to allocate 1048576 bytes at
+  # 0x300100000"), which fails the Home Manager activation too; skip its trampolines here as well.
+  targets.darwin.mac-app-util.enable = false;
 }
