@@ -61,6 +61,9 @@ in
     # Private network with the Mac (and phone): sign in once with `sudo tailscale up --ssh` (on-pc uses Tailscale SSH).
     services.tailscale.enable = lib.mkDefault true;
     services.fwupd.enable = lib.mkDefault true;
+    # Its one-shot metadata refresh can fail (network/LVFS) and made `nixos-rebuild switch` exit 4,
+    # stopping `just update`; leave it to its timer instead of starting it on every switch.
+    systemd.services.fwupd-refresh.restartIfChanged = false;
     services.libinput.enable = lib.mkDefault true;
     services.power-profiles-daemon.enable = lib.mkDefault true;
     services.displayManager.gdm.enable = lib.mkDefault true;
