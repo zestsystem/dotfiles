@@ -69,10 +69,12 @@ let
     f: builtins.listToAttrs (map (n: { name = f.key n; value = f.cmd n; }) workspaces);
 in
 {
-  environment.systemPackages = [ domainWorkspaces ];
+  # Off: the user went back to plain macOS windows and desktops (2026-12). Flip to true to retry;
+  # it works best with a single macOS desktop and Full Disk Access for the workspaces script.
+  environment.systemPackages = [ ];
 
   services.aerospace = {
-    enable = true;
+    enable = false;
     settings = {
       enable-normalization-flatten-containers = true;
       enable-normalization-opposite-orientation-for-nested-containers = true;
