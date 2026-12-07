@@ -7,6 +7,11 @@
 }:
 let
   cfg = config.zestsystem;
+  # Newer nixpkgs pin for fast-moving apps (and the kernel); unfree allowed like the system's.
+  newer = import inputs.nixpkgs-linux {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config.allowUnfree = true;
+  };
 in
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
@@ -30,7 +35,7 @@ in
     hardware.bluetooth.enable = lib.mkDefault true;
     # Newest kernel from a newer nixpkgs pin: MT7927 (X870E onboard) Bluetooth needs Linux 7.1+,
     # and the main pin's newest kernel is older than that.
-    boot.kernelPackages = lib.mkDefault inputs.nixpkgs-linux.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_latest;
+    boot.kernelPackages = lib.mkDefault newer.linuxPackages_latest;
     hardware.enableRedistributableFirmware = lib.mkDefault true;
     # MediaTek MT7927 (MT6639) Bluetooth on X870E boards: the driver is in Linux 7.1+, but its
     # firmware is not in linux-firmware yet (draft MR !946), so fetch it pinned by commit and hash.
@@ -109,6 +114,8 @@ in
           pkgs.stripe-cli
           pkgs.gemini-cli
           pkgs.opencode
+          newer.antigravity-ide
+          newer.t3code
         ];
         # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).
         home.file."justfile".text = ''
