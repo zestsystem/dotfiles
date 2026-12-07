@@ -7,6 +7,7 @@
 with pkgs;
 [
   doppler
+  fastfetch # system summary for screenshots (neofetch successor)
   fd
   ffmpeg
   fzf
