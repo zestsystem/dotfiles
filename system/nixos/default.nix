@@ -36,6 +36,15 @@ in
       "nix-command"
       "flakes"
     ];
+    # Store housekeeping: weekly cleanup of builds older than two weeks (newer generations stay
+    # for rollback), identical files hard-linked as they land, and at most 20 boot entries.
+    nix.gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 14d";
+    };
+    nix.settings.auto-optimise-store = true;
+    boot.loader.systemd-boot.configurationLimit = lib.mkDefault 20;
     nixpkgs.config.allowUnfree = true;
     nixpkgs.overlays = [ (import ../shared/overlays.nix) ];
 
