@@ -6,6 +6,9 @@ cd "$(dirname "$0")/.."
 
 pin_expr='let f = builtins.getFlake (toString ./.); pkgs = import f.inputs.nixpkgs-linux { system = "x86_64-linux"; config.allowUnfree = true; }; in '
 
+# --- Fast-moving apps (Chrome, Discord, Cursor, AI CLIs, kernel) --------------
+nix flake update nixpkgs-linux
+
 # --- T3 Code ---------------------------------------------------------------
 t3=pkgs/t3code.nix
 latest=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)
@@ -16,6 +19,8 @@ if [ "$latest" != "$current" ]; then
   sed -i "s|^  version = \".*\";|  version = \"$latest\";|; s|^  srcHash = \".*\";|  srcHash = \"$src\";|; s|^  pnpmHash = .*;|  pnpmHash = pkgs.lib.fakeHash;|; s|^  cargoHash = .*;|  cargoHash = pkgs.lib.fakeHash;|" "$t3"
   echo "t3code: $current -> $latest"
 fi
+# Recompute both dependency hashes every run: a newer nixpkgs (pnpm, cargo) can change them.
+sed -i "s|^  pnpmHash = .*;|  pnpmHash = pkgs.lib.fakeHash;|; s|^  cargoHash = .*;|  cargoHash = pkgs.lib.fakeHash;|" "$t3"
 if grep -q 'pnpmHash = pkgs.lib.fakeHash;' "$t3"; then
   # The build fails by design (placeholder hash) and prints the real one as "got: sha256-...".
   out=$(nix build --no-link --impure --expr "$pin_expr (import ./$t3 { inherit pkgs; }).unwrapped.pnpmDeps" 2>&1) || true

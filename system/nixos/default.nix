@@ -113,7 +113,7 @@ in
       users.${cfg.username} = {
         imports = [ (import ../shared/home-manager.nix { inherit inputs; }) ];
         home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [
-          pkgs.codex
+          newer.codex
           # The Mac ships these; the claude-code hooks and bin scripts need them here too
           # (account-guard runs python3 on every tool call; worktree-sweep uses lsof).
           pkgs.python3
@@ -121,19 +121,21 @@ in
           pkgs.libnotify # notify-send, for the Notification hook (mako displays it)
           # Claude Code itself is the native self-updating install (claude-code.nix), not nixpkgs'.
           # Linux equivalents of the Mac workstation's apps and CLIs (iOS tooling stays on the Mac).
-          pkgs.discord
-          pkgs.google-chrome
-          pkgs.slack
-          pkgs.code-cursor
-          pkgs.android-studio
-          pkgs.maestro
-          pkgs.fastlane
+          # Fast-moving apps and AI CLIs come from `newer` (nixos-unstable, bumped daily by the
+          # app-updates workflow), not the system's nixpkgs pin.
+          newer.discord
+          newer.google-chrome
+          newer.slack
+          newer.code-cursor
+          newer.android-studio
+          newer.maestro
+          newer.fastlane
           pkgs.rustup
-          pkgs.pulumi-bin
-          pkgs.terraform
-          pkgs.stripe-cli
-          pkgs.gemini-cli
-          pkgs.opencode
+          newer.pulumi-bin
+          newer.terraform
+          newer.stripe-cli
+          newer.gemini-cli
+          newer.opencode
           (import ../../pkgs/antigravity.nix { pkgs = newer; })
           (import ../../pkgs/t3code.nix { pkgs = newer; })
         ];
