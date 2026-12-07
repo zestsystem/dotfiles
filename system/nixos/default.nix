@@ -66,6 +66,9 @@ in
     };
 
     programs.zsh.enable = true;
+    programs.steam.enable = lib.mkDefault true;
+    # Docker instead of the Mac's OrbStack.
+    virtualisation.docker.enable = lib.mkDefault true;
     programs.firefox.enable = true;
     users.users.${cfg.username} = {
       isNormalUser = true;
@@ -73,6 +76,7 @@ in
       extraGroups = [
         "wheel"
         "networkmanager"
+        "docker"
       ];
       shell = pkgs.zsh;
     };
@@ -90,7 +94,20 @@ in
         home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [
           pkgs.codex
           pkgs.claude-code
+          # Linux equivalents of the Mac workstation's apps and CLIs (iOS tooling stays on the Mac).
           pkgs.discord
+          pkgs.google-chrome
+          pkgs.slack
+          pkgs.code-cursor
+          pkgs.android-studio
+          pkgs.maestro
+          pkgs.fastlane
+          pkgs.rustup
+          pkgs.pulumi-bin
+          pkgs.terraform
+          pkgs.stripe-cli
+          pkgs.gemini-cli
+          pkgs.opencode
         ];
         # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).
         home.file."justfile".text = ''
