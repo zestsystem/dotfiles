@@ -1,5 +1,5 @@
 { inputs }:
-{ pkgs, lib, ... }:
+{ pkgs, lib, config, ... }:
 let
   catppuccin-bat = pkgs.fetchFromGitHub {
     owner = "catppuccin";
@@ -46,6 +46,14 @@ in
     PULUMI_SKIP_UPDATE_CHECK = "true";
   };
 
+  # On PATH for every zsh, not just interactive ones: .zshenv loads these, so `ssh host cmd`, T3 Code's
+  # environments and GUI apps that read the login shell's environment all find claude and the helpers.
+  home.sessionPath = [
+    "$HOME/.local/bin"
+    "$HOME/.config/claude-code/bin"
+    "${config.home.homeDirectory}/Development/language/go/bin"
+  ];
+
   home.stateVersion = "23.11";
 
   #---------------------------------------------------------------------
@@ -79,7 +87,8 @@ in
 
   programs.go = {
     enable = true;
-    env.GOPATH = "$HOME/Development/language/go";
+    # Go's env file doesn't expand $HOME, so give it the real path.
+    env.GOPATH = "${config.home.homeDirectory}/Development/language/go";
   };
 
   programs.delta = {
@@ -294,9 +303,9 @@ in
     ];
 
     initContent = ''
-      export PATH="$HOME/.local/bin:$HOME/.config/claude-code/bin:$GOPATH/bin''${PATH:+:}$PATH"
-
-      if [ "$TMUX" = "" ]; then tmux a || tmux new; fi
+      # Only for a real terminal: apps that read the shell's environment (zsh -il with no terminal) and
+      # editor panes shouldn't get dropped into tmux.
+      if [ -z "$TMUX" ] && [ -t 0 ] && [ -t 1 ] && [ "$TERM_PROGRAM" != "vscode" ]; then tmux a || tmux new; fi
 
       bindkey -s '^f' 'tmux neww tmux-sessionizer^M'
 
