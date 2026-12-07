@@ -33,6 +33,9 @@ in
     enable = true;
   };
 
+  # Per-user options (AeroSpace, defaults) apply to this user now that activation runs as root.
+  system.primaryUser = username;
+
   nixpkgs = {
     config.allowUnfree = true;
     config.allowUnsupportedSystem = true;

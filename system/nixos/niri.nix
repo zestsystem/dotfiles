@@ -36,6 +36,11 @@ in
     ];
 
     xdg.dataFile."wallpaper" = lib.mkIf (builtins.pathExists wallpaperSrc) { source = wallpaperSrc; };
+    # GNOME's own idle suspend can't happen (systemd sleep is off) but still warns; turn it off.
+    dconf.settings."org/gnome/settings-daemon/plugins/power" = {
+      sleep-inactive-ac-type = "nothing";
+      sleep-inactive-battery-type = "nothing";
+    };
     # Same image behind the GNOME fallback session.
     dconf.settings."org/gnome/desktop/background" = {
       picture-uri = "file:///home/${user}/.local/share/wallpaper";
