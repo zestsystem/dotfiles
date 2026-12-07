@@ -1,0 +1,25 @@
+# Manual: move nixpkgs, home-manager and nix-darwin to their newest commits, check that the Mac and
+# PC systems still evaluate, and commit the new lock to this branch (merge it to main to roll out).
+name: core-bump
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+      - run: nix flake update nixpkgs home-manager darwin
+      - run: scripts/check-systems.sh
+      - name: Commit the lock
+        if: always()
+        run: |
+          git add flake.lock
+          git diff --cached --quiet && exit 0
+          git -c user.name=core-bump -c user.email=core-bump@users.noreply.github.com \
+            commit -m "flake.lock: nixpkgs, home-manager, nix-darwin to latest"
+          git push origin HEAD:${{ github.ref_name }}
