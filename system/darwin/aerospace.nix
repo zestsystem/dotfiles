@@ -1,15 +1,73 @@
 # AeroSpace tiling on the Mac, mirroring the niri keymap on the NixOS workstation
 # (system/nixos/niri.nix): Hyper (Cmd+Option+Ctrl+Shift) plus one letter. Nothing else uses Hyper, so
 # Cmd stays with macOS and Option+hjkl/1-9/Enter with tmux-tilish inside kitty.
-{ ... }:
+{ pkgs, ... }:
 let
   # Hyper: one Kinesis thumb key (left Home). Avoid Hyper+period/comma: macOS uses them.
   m = "cmd-alt-ctrl-shift";
+
+  # `workspaces` (or Hyper+D): one workspace per domain, 1 personal, 2 UTC, 3 Voidpet, each with a
+  # Chrome window in that domain's Chrome profile (claude.ai open, signed in to that subscription)
+  # and its own kitty. Everything already open is parked on workspace 9 first, so a crowded
+  # workspace (AeroSpace adopts every open window at startup) is cleaned up in one go.
+  # Chrome profiles are found by their display name: one containing "utc", one containing "void";
+  # personal is one containing "person", otherwise the Default profile.
+  domainWorkspaces = pkgs.writeShellApplication {
+    name = "workspaces";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      aero=/run/current-system/sw/bin/aerospace
+      state="$HOME/Library/Application Support/Google/Chrome/Local State"
+
+      profile_dir() {
+        [ -f "$state" ] || return 0
+        jq -r --arg p "$1" \
+          '.profile.info_cache | to_entries[] | select(.value.name | test($p; "i")) | .key' \
+          "$state" | head -n 1
+      }
+
+      count() { "$aero" list-windows --workspace "$1" --count; }
+
+      # Wait (up to 10s) until workspace $1 holds more than $2 windows.
+      wait_for_window() {
+        for _ in $(seq 40); do
+          [ "$(count "$1")" -gt "$2" ] && return 0
+          sleep 0.25
+        done
+        echo "workspaces: no new window appeared on workspace $1" >&2
+      }
+
+      "$aero" list-windows --all --format '%{window-id}' | while read -r id; do
+        "$aero" move-node-to-workspace --window-id "$id" 9 || true
+      done
+
+      setup() {
+        local ws=$1 name=$2 dir
+        dir=$(profile_dir "$3")
+        dir=''${dir:-Default}
+        "$aero" workspace "$ws"
+        n=$(count "$ws")
+        open -na "Google Chrome" --args --profile-directory="$dir" --new-window https://claude.ai
+        wait_for_window "$ws" "$n"
+        n=$(count "$ws")
+        open -na kitty --args --title "$name" --directory "$HOME"
+        wait_for_window "$ws" "$n"
+        echo "workspace $ws: $name (Chrome profile: $dir)"
+      }
+
+      setup 1 personal 'person'
+      setup 2 utc 'utc'
+      setup 3 voidpet 'void'
+      "$aero" workspace 1
+    '';
+  };
   workspaces = map toString [ 1 2 3 4 5 6 7 8 9 ];
   perWorkspace =
     f: builtins.listToAttrs (map (n: { name = f.key n; value = f.cmd n; }) workspaces);
 in
 {
+  environment.systemPackages = [ domainWorkspaces ];
+
   services.aerospace = {
     enable = true;
     settings = {
@@ -32,6 +90,7 @@ in
           # Apps
           "${m}-t" = "exec-and-forget open -na kitty";
           "${m}-b" = "exec-and-forget open -a 'Google Chrome'";
+          "${m}-d" = "exec-and-forget ${domainWorkspaces}/bin/workspaces";
 
           # Windows: focus with h/j/k/l, move with the row above (y/u/i/o)
           "${m}-q" = "close";
