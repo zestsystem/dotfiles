@@ -143,7 +143,7 @@ in
         home.file."justfile".text = ''
           # Pull the latest dotfiles from GitHub, then rebuild and switch.
           update:
-              cd /etc/nixos && sudo nix flake update dotfiles
+              cd /etc/nixos && sudo nix flake update dotfiles --refresh
               sudo nixos-rebuild switch --flake /etc/nixos#workstation
 
           # Rebuild and switch without pulling new dotfiles.
