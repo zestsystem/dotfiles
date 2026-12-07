@@ -5,6 +5,9 @@
 let
   # Hyper: one Kinesis thumb key (left Home). Avoid Hyper+period/comma: macOS uses them.
   m = "cmd-alt-ctrl-shift";
+  # kitty's own binary (the same package as programs.kitty, via useGlobalPkgs): `open -a kitty`
+  # can resolve to a stale mac-app-util trampoline applet ("Press Run to run this script").
+  kitty = "${pkgs.kitty}/bin/kitty";
 
   # `workspaces` (or Hyper+D): one workspace per domain, 1 personal, 2 UTC, 3 Voidpet, each with a
   # Chrome window in that domain's Chrome profile (claude.ai open, signed in to that subscription)
@@ -50,7 +53,7 @@ let
         open -na "Google Chrome" --args --profile-directory="$dir" --new-window https://claude.ai
         wait_for_window "$ws" "$n"
         n=$(count "$ws")
-        open -na kitty --args --title "$name" --directory "$HOME"
+        nohup ${kitty} --title "$name" --directory "$HOME" >/dev/null 2>&1 &
         wait_for_window "$ws" "$n"
         echo "workspace $ws: $name (Chrome profile: $dir)"
       }
@@ -88,7 +91,7 @@ in
       mode.main.binding =
         {
           # Apps
-          "${m}-t" = "exec-and-forget open -na kitty";
+          "${m}-t" = "exec-and-forget ${kitty} --directory ~";
           "${m}-b" = "exec-and-forget open -a 'Google Chrome'";
           "${m}-d" = "exec-and-forget ${domainWorkspaces}/bin/workspaces";
 
