@@ -28,6 +28,8 @@ in
 
     networking.networkmanager.enable = lib.mkDefault true;
     hardware.bluetooth.enable = lib.mkDefault true;
+    # Newest kernel for recent hardware (e.g. the MediaTek Wi-Fi/Bluetooth combo on X870E boards).
+    boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
     hardware.enableRedistributableFirmware = lib.mkDefault true;
     services.fwupd.enable = lib.mkDefault true;
     services.libinput.enable = lib.mkDefault true;
@@ -64,7 +66,10 @@ in
       backupFileExtension = "backup";
       users.${cfg.username} = {
         imports = [ (import ../shared/home-manager.nix { inherit inputs; }) ];
-        home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [ pkgs.codex ];
+        home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [
+          pkgs.codex
+          pkgs.claude-code
+        ];
       };
     };
   };
