@@ -17,9 +17,10 @@ if [ "$latest" != "$current" ]; then
   echo "t3code: $current -> $latest"
 fi
 if grep -q 'pnpmHash = pkgs.lib.fakeHash;' "$t3"; then
-  got=$(nix build --no-link --impure --expr "$pin_expr (import ./$t3 { inherit pkgs; }).unwrapped.pnpmDeps" 2>&1 \
-    | sed -n 's/.*got: *\(sha256-[A-Za-z0-9+/=]*\).*/\1/p' | head -n 1)
-  [ -n "$got" ] || { echo "t3code: could not get the pnpm deps hash" >&2; exit 1; }
+  # The build fails by design (placeholder hash) and prints the real one as "got: sha256-...".
+  out=$(nix build --no-link --impure --expr "$pin_expr (import ./$t3 { inherit pkgs; }).unwrapped.pnpmDeps" 2>&1) || true
+  got=$(sed -n 's/.*got: *\(sha256-[A-Za-z0-9+/=]*\).*/\1/p' <<<"$out" | head -n 1)
+  [ -n "$got" ] || { echo "t3code: could not get the pnpm deps hash:" >&2; tail -n 40 <<<"$out" >&2; exit 1; }
   sed -i "s|^  pnpmHash = .*;|  pnpmHash = \"$got\";|" "$t3"
   echo "t3code: pnpm deps $got"
 fi
