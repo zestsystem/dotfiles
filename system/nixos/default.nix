@@ -71,6 +71,8 @@ in
     };
 
     programs.zsh.enable = true;
+    # Run prebuilt dynamically linked binaries, e.g. the native Claude Code install in ~/.local/bin.
+    programs.nix-ld.enable = lib.mkDefault true;
     programs.steam.enable = lib.mkDefault true;
     # Docker instead of the Mac's OrbStack.
     virtualisation.docker.enable = lib.mkDefault true;
@@ -99,7 +101,7 @@ in
         imports = [ (import ../shared/home-manager.nix { inherit inputs; }) ];
         home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [
           pkgs.codex
-          pkgs.claude-code
+          # Claude Code itself is the native self-updating install (claude-code.nix), not nixpkgs'.
           # Linux equivalents of the Mac workstation's apps and CLIs (iOS tooling stays on the Mac).
           pkgs.discord
           pkgs.google-chrome

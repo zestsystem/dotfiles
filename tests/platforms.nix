@@ -36,7 +36,9 @@ in
 assert builtins.all (a: a.assertion) cfg.assertions;
 assert !(home.programs.zsh.shellAliases ? codex);
 assert builtins.elem "codex" (map (p: p.pname or "") home.home.packages);
-assert builtins.elem "claude-code" (map (p: p.pname or "") home.home.packages);
+assert !(builtins.elem "claude-code" (map (p: p.pname or "") home.home.packages));
+assert home.home.activation ? claudeCodeNative;
+assert cfg.programs.nix-ld.enable;
 assert home.home.homeDirectory == "/home/laptopuser";
 assert cfg.users.users.laptopuser.hashedPassword == "!";
 assert !(cfg.users.users ? mikeyim);

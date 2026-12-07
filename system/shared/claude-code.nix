@@ -81,6 +81,27 @@ in
       ".config/agents".source = ../../agents;
     }
   );
+  # Claude Code from Anthropic's native installer (~/.local/bin/claude, auto-updates itself), as on
+  # the Mac: nixpkgs' claude-code trails releases and newly launched models. Needs nix-ld on NixOS.
+  home.activation.claudeCodeNative = lib.mkIf pkgs.stdenv.isLinux (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ ! -e "$HOME/.local/bin/claude" ]; then
+        export PATH="${
+          lib.makeBinPath [
+            pkgs.bash
+            pkgs.curl
+            pkgs.coreutils
+            pkgs.gnugrep
+            pkgs.gnused
+            pkgs.gawk
+            pkgs.jq
+          ]
+        }:$PATH"
+        run bash -c 'curl -fsSL https://claude.ai/install.sh | bash' \
+          || echo "claude-code: native install failed; run: curl -fsSL https://claude.ai/install.sh | bash" >&2
+      fi
+    ''
+  );
   home.packages = lib.optionals pkgs.stdenv.isLinux (
     map accountCommand accounts ++ map webCommand webAccounts
   );
