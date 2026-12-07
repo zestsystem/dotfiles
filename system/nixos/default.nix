@@ -50,6 +50,8 @@ in
       AllowSuspendThenHibernate = "no";
     };
     services.displayManager.gdm.autoSuspend = false;
+    # Private network with the Mac (and phone): sign in once with `sudo tailscale up`.
+    services.tailscale.enable = lib.mkDefault true;
     services.fwupd.enable = lib.mkDefault true;
     services.libinput.enable = lib.mkDefault true;
     services.power-profiles-daemon.enable = lib.mkDefault true;
@@ -88,6 +90,7 @@ in
         home.packages = (import ../shared/home-manager-packages.nix { inherit pkgs; }) ++ [
           pkgs.codex
           pkgs.claude-code
+          pkgs.discord
         ];
         # `just update` / `just rebuild` from anywhere under ~ (just searches parent dirs for a justfile).
         home.file."justfile".text = ''

@@ -20,24 +20,82 @@ let
     ];
   };
   src = "${config.home.homeDirectory}/.config/claude-code";
+  # macOS: ~/.config is this repo's working tree, so link out-of-store and edits land in Git.
+  # Linux: no working tree at ~/.config, so link the copies from the flake source instead.
   link = path: {
-    source = config.lib.file.mkOutOfStoreSymlink "${src}/${path}";
+    source =
+      if pkgs.stdenv.isDarwin then
+        config.lib.file.mkOutOfStoreSymlink "${src}/${path}"
+      else
+        ../../claude-code + "/${path}";
     # replace the hand-made symlinks from the initial setup on first switch
     force = true;
   };
+  # Subscriptions beside the default ~/.claude (personal), matching the Mac's ~/.claude-<slot> dirs.
+  # The Mac keeps its own machine-local claude-<slot> wrappers, so the commands below are Linux-only.
+  accounts = [
+    "utc"
+    "voidpet"
+  ];
+  configDirs = [ ".claude" ] ++ lib.optionals pkgs.stdenv.isLinux (map (a: ".claude-${a}") accounts);
+  sharedFiles =
+    dir:
+    {
+      "${dir}/CLAUDE.md" = link "CLAUDE.md";
+      "${dir}/settings.json" =
+        if pkgs.stdenv.isDarwin then
+          link "settings.json"
+        else
+          {
+            text = builtins.toJSON linuxSettings;
+            force = true;
+          };
+      "${dir}/skills/use-codex" = link "skills/use-codex";
+      "${dir}/skills/frontend-design" = link "skills/frontend-design";
+    };
+  # `claude-utc`, `claude-voidpet`: Claude Code on that subscription (plain `claude` = personal).
+  accountCommand =
+    a:
+    pkgs.writeShellScriptBin "claude-${a}" ''
+      export CLAUDE_CONFIG_DIR="$HOME/.claude-${a}"
+      exec claude "$@"
+    '';
+  webAccounts = [ "personal" ] ++ accounts;
+  # Linux has no Claude desktop app: claude.ai in its own Firefox profile per account
+  # (app menu "Claude (personal|utc|voidpet)"), each staying signed in to its own subscription.
+  webCommand =
+    a:
+    pkgs.writeShellScriptBin "claude-web-${a}" ''
+      profile="$HOME/.local/share/claude-web/${a}"
+      mkdir -p "$profile"
+      exec firefox --new-instance --profile "$profile" --name "claude-${a}" https://claude.ai "$@"
+    '';
 in
 {
-  home.file.".claude/CLAUDE.md" = link "CLAUDE.md";
-  home.file.".claude/settings.json" =
-    if pkgs.stdenv.isDarwin then
-      link "settings.json"
-    else
-      {
-        text = builtins.toJSON linuxSettings;
-        force = true;
-      };
-  home.file.".claude/skills/use-codex" = link "skills/use-codex";
-  home.file.".claude/skills/frontend-design" = link "skills/frontend-design";
+  home.file = lib.mkMerge (
+    map sharedFiles configDirs
+    ++ lib.optional pkgs.stdenv.isLinux {
+      # settings.json hooks and PATH expect ~/.config/claude-code/bin (the repo checkout on macOS).
+      ".config/claude-code/bin".source = ../../claude-code/bin;
+    }
+  );
+  home.packages = lib.optionals pkgs.stdenv.isLinux (
+    map accountCommand accounts ++ map webCommand webAccounts
+  );
+  xdg.desktopEntries = lib.mkIf pkgs.stdenv.isLinux (
+    lib.listToAttrs (
+      map (a: {
+        name = "claude-${a}";
+        value = {
+          name = "Claude (${a})";
+          exec = "claude-web-${a}";
+          icon = "web-browser";
+          categories = [ "Network" ];
+          settings.StartupWMClass = "claude-${a}";
+        };
+      }) webAccounts
+    )
+  );
 
   # Weekly delegation economics/quality digest (Mondays 9:23am local) —
   # writes to ~/.claude/delegation-reports/. Declared here so it activates
