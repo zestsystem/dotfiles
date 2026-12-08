@@ -98,6 +98,32 @@ in
     programs.zsh.enable = true;
     # Run prebuilt dynamically linked binaries, e.g. the native Claude Code install in ~/.local/bin.
     programs.nix-ld.enable = lib.mkDefault true;
+    # Libraries Playwright's downloaded Chromium needs (UTC screen-library captures, design duels).
+    programs.nix-ld.libraries = with pkgs; [
+      glib
+      nspr
+      nss
+      atk
+      at-spi2-atk
+      at-spi2-core
+      dbus
+      expat
+      cups
+      alsa-lib
+      pango
+      cairo
+      libdrm
+      libgbm
+      libxkbcommon
+      udev
+      xorg.libX11
+      xorg.libXcomposite
+      xorg.libXdamage
+      xorg.libXext
+      xorg.libXfixes
+      xorg.libXrandr
+      xorg.libxcb
+    ];
     # ~/.local/bin on every login shell's PATH, not just zsh's: T3 Code's SSH environments start
     # agents through `sh -lc`, which must find the native `claude` installed there.
     environment.localBinInPath = true;
