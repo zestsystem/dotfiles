@@ -1,11 +1,22 @@
 { pkgs }:
 pkgs.writeShellScriptBin "tmux-sessionizer" ''
-    #!/usr/bin/env bash
-
   if [[ $# -eq 1 ]]; then
       selected=$1
   else
-      selected=$(find ~/projects ~/ ~/projects/work ~/projects/personal ~/projects/fun ~/projects/learning -mindepth 1 -maxdepth 1 -type d | fzf)
+      roots=("$HOME")
+      bases=()
+      if [[ -d "$HOME/projects" ]]; then
+          bases+=("$HOME/projects")
+      fi
+      if [[ -d "$HOME/Projects" ]] && ! [[ "$HOME/projects" -ef "$HOME/Projects" ]]; then
+          bases+=("$HOME/Projects")
+      fi
+      for base in "''${bases[@]}"; do
+          for dir in "$base" "$base/work" "$base/personal" "$base/fun" "$base/learning"; do
+              [[ -d "$dir" ]] && roots+=("$dir")
+          done
+      done
+      selected=$(find "''${roots[@]}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -u | fzf)
   fi
 
   if [[ -z $selected ]]; then
@@ -16,13 +27,13 @@ pkgs.writeShellScriptBin "tmux-sessionizer" ''
   tmux_running=$(pgrep tmux)
 
   if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
-      tmux new-session -s $selected_name -c $selected
+      tmux new-session -s "$selected_name" -c "$selected"
       exit 0
   fi
 
-  if ! tmux has-session -t=$selected_name 2> /dev/null; then
-      tmux new-session -ds $selected_name -c $selected
+  if ! tmux has-session -t="$selected_name" 2> /dev/null; then
+      tmux new-session -ds "$selected_name" -c "$selected"
   fi
 
-  tmux switch-client -t $selected_name
+  tmux switch-client -t "$selected_name"
 ''
