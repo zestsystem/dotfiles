@@ -50,7 +50,7 @@ let
             text = builtins.toJSON linuxSettings;
             force = true;
           };
-      "${dir}/skills/use-codex" = link "skills/use-codex";
+      "${dir}/skills/design-duel" = link "skills/design-duel";
       "${dir}/skills/frontend-design" = link "skills/frontend-design";
     };
   # `claude-utc`, `claude-voidpet`: Claude Code on that subscription (plain `claude` = personal).
