@@ -10,7 +10,11 @@ Read WHEN building, fixing or reviewing any web or native-mobile UI or UI string
 
 ## Routing
 
-- **Where UI work runs (Mike, 2026-12-08):** the design phase is led from a Claude desktop session on the Mac, because only it can publish to Claude Design. That covers proposals, design-duel rounds and boards, Mike's decisions, words sheets and QA boards. Heavy steps inside it (screen captures, rendering design builds, nightly batch) run on the workstation. Once Mike approves the board, the Mac session hands the build to the workstation coordinator: a brief with the board link and his decisions. The workstation builds, reviews, lands and deploys to staging, then sends anything Mike must see back to the Mac session. The workstation never starts a duel or design round on its own.
+- **Where UI work runs (Mike, 2026-12-08, loosened the same day):**
+  - Design work (proposals, design-duel rounds, boards, Mike's decisions, words sheets, QA boards) may be led from the workstation coordinator or from a Mac session.
+  - Only publishing to Claude Design must happen on the Mac. The Mac's Claude (desktop or CLI) has the Artifact tool and Linux Claude doesn't, so a workstation-led round delegates the publish step to the Mac over the T3 link.
+  - Heavy steps run on the workstation.
+  - Building waits for Mike's approval of the board.
 - Delegated implementation goes to the Claude UI lane (Fable-low by default, Opus fallback; `lanes-and-accounts.md`).
 - **Substantial UI gets Fable design direction when available,** carried as an artifact (annotated screenshot, prototype, reference), never prose alone. Substantial means a new screen or flow, a new component family or design language, a material hierarchy or interaction change, or cross-cutting responsive behavior.
 - **Routine UI skips the Fable stages:** fixes, established-component assembly, reference-complete work.
