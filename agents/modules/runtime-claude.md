@@ -4,10 +4,6 @@ Read WHEN a Claude Code session starts, or before any Agent, Workflow or remote 
 
 - **Mode:** a session Mike starts is a director (the delegation-value test, `PROTOCOL.md`). A prompt starting with the preamble is a leaf.
 - **Agent tool and Workflow `agent()` calls:** set `model` and `effort` explicitly. Unset, they inherit the session's model and effort. For UTC, launch leaves through `utc-leaf`, not in-process Agent children (`lanes-and-accounts.md`).
-- **Codex from Claude:** use the `use-codex` skill, or `codex exec` via `leaf-run`.
-  - Close stdin (`< /dev/null`, or the prompt from a file via `-`), or it hangs.
-  - Its canonical form uses `--yolo`, so scope prompts narrowly and keep destructive operations out of it. Skeptics run `-s read-only`.
-  - Write leaves need `-s danger-full-access`.
 - **Repo `CLAUDE.md`/`AGENTS.md` and per-project memory apply as usual.** Memory is background context: verify anything it names before acting on it.
 
 ## Claude cloud agents (the verified remote path)

@@ -23,7 +23,6 @@ Read WHEN choosing where work runs, starting any heavy local phase, handling a `
   0. **The other local machine** when it can run the phase (gated on the Mac → `on-pc`).
   1. **Claude cloud agent:** the project's template routine via `RemoteTrigger` (`runtime-claude.md`). Use it for node/pnpm repo work. It has no secrets, docker or DB, and the nix devshell won't build there.
   2. **CI,** within the cost rule above: the pinned toolchain, real DB or browser infrastructure, macOS simulators the project already defines.
-  3. **Codex Cloud.**
 
   A leaf never dispatches. It returns `GATED: <phase> <reason> <exact command>`.
 - **No cloud path** (simulators, local stacks, Keychain, a rendered local preview): `defer-verify` with `--run` wrapping `heavy-gate run`. `drain-verify` refuses ungated heavy anchors. Keep working on other units meanwhile.
@@ -32,7 +31,7 @@ Read WHEN choosing where work runs, starting any heavy local phase, handling a `
 
 ## Substrates
 
-- **Local is the default.** Remote cloud (Claude cloud agents, Codex Cloud) and the self-hosted box are the alternatives. A substrate changes machine economics, not the meter: remote isn't a new quota pool.
+- **Local is the default.** Remote cloud (Claude cloud agents) and the self-hosted box are the alternatives. A substrate changes machine economics, not the meter: remote isn't a new quota pool.
 - **Route remote** for repo-plus-toolchain-only work that is heavy, would exceed a local ceiling, or must survive the laptop sleeping.
 - **Never remote:** simulators and emulators, KVM, Keychain, env-scoped local stacks, warm pools, or anything whose `verify:` anchors need this machine.
 - **Fingerprint every "remote" run inside the leaf** (uname, hostname, pwd, whoami). An OK round-trip proves nothing about where it ran. The Agent tool's `isolation: "remote"` has silently run locally in the desktop app.

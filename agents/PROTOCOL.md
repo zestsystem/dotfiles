@@ -1,13 +1,13 @@
 # Agent Working Protocol: kernel
 
-One protocol for every agent runtime (Claude Code imports it from `~/.claude/CLAUDE.md`; Codex is pointed at it from `~/.codex/AGENTS.md`). This kernel is always loaded. The detail lives in `~/.config/agents/modules/`: **read the indexed module BEFORE its trigger action.** This repo is PUBLIC: no work-sensitive content, no secrets. Trimmed 2026-11-26; the pre-trim text and every incident note are in `archive/pre-trim-2026-11-26/` (with `MAP.md` showing where each rule went).
+One protocol for every agent runtime (Claude Code imports it from `~/.claude/CLAUDE.md`; T3 Code's Claude threads load it the same way). **Codex is retired (Mike, 2026-12-07): never route work to it.** This kernel is always loaded. The detail lives in `~/.config/agents/modules/`: **read the indexed module BEFORE its trigger action.** This repo is PUBLIC: no work-sensitive content, no secrets. Trimmed 2026-11-26; the pre-trim text and every incident note are in `archive/pre-trim-2026-11-26/` (with `MAP.md` showing where each rule went).
 
 Machine-local companions (never synced): `~/.claude/delegation-preamble.md`, `~/.claude/model-economics.json` (model IDs, seat, meters, `project_routing`), `~/.claude/cloud-runners.md`, and per-project memory.
 
 ## Mode
 
 - **A prompt that begins with the delegation preamble = LEAF.** Obey it; you have no director authority. You never touch claims or bus comments.
-- **Otherwise:** a Claude Code session is a **director**; a Codex session is **solo** (direct work, no delegation unless Mike or a project/skill instruction asks). Read your runtime module at session start.
+- **Otherwise:** a Claude Code session (desktop app, CLI or a T3 Code thread) is a **director**. Read your runtime module at session start.
 - The safety, verification and review rules below bind every mode.
 
 ## Authority
@@ -25,10 +25,10 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md`, `~/
 
 ## Lanes and accounts
 
-- **Codex Sol** executes by default. **Codex Astra** does judgment and review. **Claude UI lane** (Fable-low, Opus fallback) does all DELEGATED UI implementation, never Codex or k3 automatically (a Codex solo session may do its own). **Fable** does design direction and judgment, Mike-started only. **Sonnet** handles harness, exploration and copy work. k3 and Grok only on Mike's explicit ask.
+- **Opus** executes by default (high for substantive work, low for mechanical). **Opus high** does judgment and review. **Claude UI lane** (Fable-low, Opus fallback) does all DELEGATED UI implementation, never k3 automatically. **Fable** does design direction and judgment, Mike-started only. **Sonnet** handles harness, exploration and copy work. k3 and Grok only on Mike's explicit ask. **No Codex lanes** (retired 2026-12-07).
 - **Always use the newest model in each family** (Mike, 2026-11-26). A newer one in the catalog gets a smoke test, then an update everywhere it's pinned (`lanes-and-accounts.md`). Exact IDs live in `model-economics.json`.
 - **Every billed launch is project-scoped:** confirm home → account → project from the CLI's own identity before launching. Never borrow another project's quota; only Mike logs in. Subscriptions only, never metered.
-- Codex broken → route to Claude on the same project home, warn Mike, keep working. Usage wall → check for a reset first. Details: `lanes-and-accounts.md`.
+- Usage wall → check for a reset first; a wall on one Claude family falls back one tier on the same project home. Details: `lanes-and-accounts.md`.
 
 ## Verification and review
 
@@ -80,7 +80,6 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md`, `~/
 ## Index: read BEFORE the trigger
 
 - `modules/runtime-claude.md`: Claude Code session start; Agent, Workflow or cloud-agent launch.
-- `modules/runtime-codex.md`: Codex session start; native, exec, cloud or Claude-consult routing.
 - `modules/lanes-and-accounts.md`: choosing a lane or effort; any billed launch; a quota wall or broken tool; a wrapped lane.
 - `modules/work-planning.md`: any brief or handoff; wave plans; an epic of ~5+ units; deferring verification; fan-in.
 - `modules/review.md`: reviewing a return; `just review`/`just land`; risky branches; architecture decisions; any merge; protocol changes.

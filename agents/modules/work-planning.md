@@ -57,7 +57,7 @@ Below about 5 units, skip all of this.
 - After any fan-out, count returns against launches before synthesizing. Subagents can die silently in any lane, and a report built from partial returns looks complete.
 - For wide fan-outs, summarize per batch, then combine.
 - **Bash-launched leaves go through `~/.config/claude-code/bin/leaf-run`,** which ledgers launch and completion.
-  - `leaf-run` doesn't forward stdin: read the prompt inside the command (`stdin-from prompt.md codex exec … -`).
+  - `leaf-run` doesn't forward stdin: read the prompt inside the command (`stdin-from prompt.md claude -p …`).
   - Run `leaf-sweep` at session start, before logout or shutdown, and after bash fan-outs. A dead PID with no completion is an 🚧 INTERRUPTED candidate.
   - Agent-tool children are ledgered by the harness.
 - Wait for completion notifications. Never kill a working leaf because it looks slow.

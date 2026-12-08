@@ -4,7 +4,7 @@ Read WHEN starting a session, at every heartbeat, before holding for a wait, aft
 
 ## Every session start and heartbeat
 
-- `director-preflight`: checks codex, the Claude slots, the nix shell, the container engine and `gh`. It always exits 0. On WARN, tell Mike what's degraded in your next message and keep working. A codex WARN moves Codex lanes to Claude (`lanes-and-accounts.md`).
+- `director-preflight`: checks the Claude slots, the nix shell, the container engine and `gh`. It always exits 0. On WARN, tell Mike what's degraded in your next message and keep working.
 - `director-context` (or `--self <session-id>`) is telemetry. Exit 3 means the window isn't in force for that session. It is not an order to recycle.
 - Run `leaf-sweep`, the claims sweep (`claims.md`), active QA intake threads (`qa-intake.md`), and the orphan/host sweep (`host-and-ci.md`).
 
@@ -19,7 +19,7 @@ Read WHEN starting a session, at every heartbeat, before holding for a wait, aft
 
 - When the program has genuinely landed: post STATUS, queue or hand off the remaining watches, then terminate. Don't idle-hold: every full-context heartbeat costs real money.
 - If you must hold, use a cadence of 20–30 minutes or longer, and queue long waits (`defer-verify`, scheduled re-entry) rather than babysitting them.
-- Under meter pressure, run at most 2–3 Fable directors at a time and favor Codex execution.
+- Under meter pressure, run at most 2–3 Fable directors at a time and favor Opus/Sonnet execution.
 
 ## Continuous-work and overnight grants
 

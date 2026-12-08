@@ -9,7 +9,6 @@
 #
 # Run at director/session start and at every heartbeat. Every check prints OK, FIXED or WARN; the exit status is
 # always 0. A director that sees WARN tells Mike in its next message and keeps working:
-#   - codex WARN  → route every Codex lane to the Claude equivalent for this session (review already does this).
 #   - others      → keep working on what still runs; name what is degraded.
 #
 # Usage: director-preflight [--repo DIR] [--notify] [--quiet]
@@ -50,40 +49,6 @@ run_bounded() { # seconds cmd... — exits 124 on timeout
     exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
   ' "$secs" "$@"
 }
-
-# --- codex -------------------------------------------------------------------------------------------------------
-codex_candidates=(
-  "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
-  "$HOME/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
-  "/opt/homebrew/bin/codex"
-  "/usr/local/bin/codex"
-)
-codex_path="$(command -v codex 2>/dev/null || true)"
-# command -v can return a dangling symlink; only an executable target counts.
-if [ -n "$codex_path" ] && [ ! -x "$codex_path" ]; then codex_path=""; fi
-if [ -z "$codex_path" ]; then
-  for candidate in "${codex_candidates[@]}"; do
-    if [ -x "$candidate" ]; then codex_path="$candidate"; break; fi
-  done
-  link="$HOME/.local/bin/codex"
-  if [ -n "$codex_path" ] && [ -L "$link" ] && [ ! -e "$link" ]; then
-    # Repair only the known-dangling user symlink, and only toward a real binary.
-    if ln -sfn "$codex_path" "$link" 2>/dev/null; then
-      say FIXED codex "repointed dangling $link → $codex_path"
-    fi
-  fi
-fi
-if [ -z "$codex_path" ]; then
-  say WARN codex "no codex binary on PATH or in ChatGPT.app — use Claude lanes only; review runs family A on Claude"
-else
-  status="$(run_bounded 30 "$codex_path" login status 2>&1 || true)"
-  if printf '%s' "$status" | grep -qi 'logged in using chatgpt'; then
-    say OK codex "$codex_path (ChatGPT login)"
-  else
-    first="$(printf '%s' "$status" | head -1)"
-    say WARN codex "$codex_path not usable (${first:-no status}) — use Claude lanes only; run \`codex login\`"
-  fi
-fi
 
 # --- Claude slots (accounts from the machine-local map) -----------------------------------------------------------
 if [ -x "$bin_dir/slot-check" ]; then
