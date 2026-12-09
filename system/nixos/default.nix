@@ -51,7 +51,23 @@ in
     # Beats the installer's plain `networking.hostName` without needing an edit there.
     networking.hostName = lib.mkOverride 60 cfg.hostName;
     networking.networkmanager.enable = lib.mkDefault true;
-    hardware.bluetooth.enable = lib.mkDefault true;
+    hardware.bluetooth = {
+      enable = lib.mkDefault true;
+      powerOnBoot = lib.mkDefault true;
+      settings = {
+        General = {
+          FastConnectable = true;
+          Experimental = true;
+        };
+        Policy = {
+          AutoEnable = true;
+          ReconnectAttempts = 7;
+          ReconnectIntervals = "1,2,4,8,16,32,64";
+        };
+      };
+    };
+    # MediaTek MT7927 BLE mice (e.g. MX Anywhere 2) drop when btusb USB autosuspend kicks in.
+    boot.kernelParams = [ "btusb.enable_autosuspend=n" ];
     # Newest kernel from a newer nixpkgs pin: MT7927 (X870E onboard) Bluetooth needs Linux 7.1+,
     # and the main pin's newest kernel is older than that.
     boot.kernelPackages = lib.mkDefault newer.linuxPackages_latest;
