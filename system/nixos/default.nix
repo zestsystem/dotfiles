@@ -164,7 +164,23 @@ in
           # Linux equivalents of the Mac workstation's apps and CLIs (iOS tooling stays on the Mac).
           # Fast-moving apps and AI CLIs come from `newer` (nixos-unstable, bumped daily by the
           # app-updates workflow), not the system's nixpkgs pin.
-          newer.discord
+          # Temporary workaround for Discord 1.0.171 dropping legacyModulesUpdater before
+          # nixos-unstable catches up to nixpkgs commit 6199c76f81 (which sets disableUpdater
+          # and localModulesRoot in build_info.json). Safe no-op once upstream includes it.
+          (newer.discord.override {
+            unwrappedDiscord = newer.discord.unwrappedDiscord.overrideAttrs (old: {
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ newer.jq ];
+              postInstall = (old.postInstall or "") + ''
+                for app in $out/opt/*/; do
+                  if ! jq -e '.localModulesRoot != null' "$app/resources/build_info.json" >/dev/null; then
+                    jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+                      "$app/resources/build_info.json" > build_info.json
+                    install -m444 build_info.json "$app/resources/build_info.json"
+                  fi
+                done
+              '';
+            });
+          })
           newer.google-chrome
           newer.slack
           newer.code-cursor
