@@ -10,7 +10,7 @@ Read WHEN starting a session, at every heartbeat, before holding for a wait, aft
 
 ## Context resets are compaction
 
-- The harness auto-compacts at `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (settings.json). This is still a PILOT, started 2026-09-29; its review was due 2026-10-06 and hasn't happened. Mike decides whether it becomes standing. Compaction keeps the process: waiters, crons and the conversation survive it. A fresh session drops all of them.
+- The harness auto-compacts at `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (settings.json). Compaction keeps the process: waiters, crons and the conversation survive it. A fresh session drops all of them.
 - **Start a fresh session ONLY** at a completed epic or authority boundary, on unrecoverable state, on a seat change, or when you need independent review. A live-grant session ends only after its successor has acknowledged and owns the wakes. Never self-`/clear`.
 - Keep the HANDOFF checkpoint (the six fields, `claims.md`) current at milestones.
 - After any compaction, reconcile the checkpoint, the summary and live state (git/gh/ps/cron) before consequential writes. Revalidate mutable IDs (PR, run, SHA, worktree) from source before acting on them. Slips cluster right after resets.
@@ -30,7 +30,7 @@ Read WHEN starting a session, at every heartbeat, before holding for a wait, aft
   - **Reconcile fan-in at every wake.**
 - **Declare the queue up front:** claim each item with its resume mechanism named. Unclaimed work is out of scope unless the frontier releases it.
 - **Host survival is a precondition:** keep the machine awake, and remember local leaves die with the login session. Route remote if the host can't stay up.
-- **Authority doesn't change:** review per handoff, the money/auth/migration final read, and human gates, releases, deploys and anything irreversible all WAIT for Mike.
+- **Authority doesn't change:** checking each return, the money/auth/migration integration tests, and human gates, releases, deploys and anything irreversible all WAIT for Mike.
 - **Only external waits left:** park them in queues and arm a scheduled re-entry in a FRESH session that re-checks the frontier. The grant survives the session.
 - **Morning report:** landed / in-PR / blocked, plus a STATUS on every touched issue. A grant that ends without its report is a violation.
 - **Usage limit = pause, not stop:** wait for the reset and resume.

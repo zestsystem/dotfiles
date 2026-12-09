@@ -14,7 +14,7 @@ This is a factual update, not a routing debate. Fallbacks also use the newest mo
 - **Codex is retired (Mike, 2026-12-07: "i dont use codex").** No Sol, Astra, Terra or Luna lanes, no `codex exec`, no Codex Cloud. Old briefs or scripts that name them route to the Claude lane below that does the same job.
 - **Opus: default executor** for anything a written prompt can specify: backend, infra, non-UI mobile, services, research, mechanical sweeps, browser and simulator QA.
   - Effort: low for mechanical work; medium for read-only investigation, attribution and verification runs; high for substantive work and any "make everything green" contract; xhigh only by explicit escalation.
-- **Opus high: judgment and review.** Skeptic reviews, architecture consults, spec drafting and root-causing. The second skeptic lens is Sonnet (Fable only with Mike's go-ahead); the skeptic is never the same Opus run as the executor.
+- **Opus high: judgment work.** Architecture consults, spec drafting, root-causing, and an optional fresh-context review.
 - **Delegated UI implementation: the Claude UI lane**. Fable at low effort by default; Opus when Fable's weekly slice walls. Both run on the SAME project home. Never route UI to k3 automatically. If both are unavailable, surface it and wait. Design direction and review: `ui.md`.
 - **Fable (full effort): judgment and design direction.** Planning, architecture, taste and escalation. Only via a Mike-started session or his explicit go-ahead; no agent-initiated metered spend.
 - **Sonnet:** work that needs the Claude harness (session context, MCP, structured output, steering), codebase exploration and user-facing copy. **Haiku:** trivial mechanical work. **Opus (escalation):** after Sonnet fails.

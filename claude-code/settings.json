@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$HOME/.config\" && [ -n \"$(git status --porcelain -uno -- claude-code)\" ] && git commit -q -m \"claude-code: auto-sync claude config\" -- claude-code && git push -q origin main; true",
+            "command": "d=\"$HOME/.config\"; [ -d \"$d/.git\" ] || d=\"$HOME/dotfiles\"; cd \"$d\" && [ -n \"$(git status --porcelain -uno -- claude-code)\" ] && git commit -q -m \"claude-code: auto-sync claude config\" -- claude-code && git push -q origin main; true",
             "timeout": 30,
             "statusMessage": "Syncing claude config to dotfiles",
             "async": true

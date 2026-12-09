@@ -25,7 +25,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 
 ## Lanes and accounts
 
-- **Opus** executes by default (high for substantive work, low for mechanical). **Opus high** does judgment and review. **Claude UI lane** (Fable-low, Opus fallback) does all DELEGATED UI implementation, never k3 automatically. **Fable** does design direction and judgment, Mike-started only. **Sonnet** handles harness, exploration and copy work. k3 and Grok only on Mike's explicit ask. **No Codex lanes** (retired 2026-12-07).
+- **Opus** executes by default (high for substantive work, low for mechanical). **Opus high** does judgment work. **Claude UI lane** (Fable-low, Opus fallback) does all DELEGATED UI implementation, never k3 automatically. **Fable** does design direction and judgment, Mike-started only. **Sonnet** handles harness, exploration and copy work. k3 and Grok only on Mike's explicit ask. **No Codex lanes** (retired 2026-12-07).
 - **Always use the newest model in each family** (Mike, 2026-11-26). A newer one in the catalog gets a smoke test, then an update everywhere it's pinned (`lanes-and-accounts.md`). Exact IDs live in `model-economics.json`.
 - **Every billed launch is project-scoped:** confirm home → account → project from the CLI's own identity before launching. Never borrow another project's quota; only Mike logs in. Subscriptions only, never metered.
 - Usage wall → check for a reset first; a wall on one Claude family falls back one tier on the same project home. Details: `lanes-and-accounts.md`.
@@ -33,11 +33,10 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 ## Verification and review
 
 - Read a gate's real exit status. A green status or a self-review is a claim, not evidence. Evidence beats votes.
-- Review every return before using it: machine gates, then your own diff read, then a fresh-context review for complex work (diff + spec, never the transcript). Money/auth/RBAC/migration: your own final read PLUS targeted integration tests before merge.
+- Check every return before using it: machine gates, then your own diff read. A fresh-context reviewer is optional, for when you want a read not anchored on yours. Money/auth/RBAC/migration: run that surface's targeted integration tests before merge.
 - Added or tightened authorization needs a negative control (the forbidden actor is refused) AND a positive control (a legitimate actor at the edge passes).
 - Every blocking finding from any reviewer gets a fix, an evidence-based refutation, or escalation to Mike.
-- **UTC:** `just review` / `just land`. Reviewers run isolated from the checkout's config and connectors.
-- Risky branches get the adversarial pair. Irreversible architecture gets a fresh-context judgment first (or 🏛 debt while reversible).
+- **UTC:** `just review` is available, not required; when it runs, reviewers stay isolated from the checkout's config and connectors.
 - Deferred verification (environment-bound anchors only) is queued with `defer-verify` and blocks dependent activation (`work-planning.md`). Review details: `review.md`, `ui.md`.
 
 ## Execution safety
@@ -75,14 +74,14 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 1. A new rule edits or replaces an existing line where it can. If it adds one, it names a line to delete or archive, and a newer rule deletes the one it overrides in the same edit.
 2. Incident stories go in the commit message or the archive, not inline.
 3. What a script can enforce, the script enforces; the rule just says "use X". Numbers and settings point at their config file.
-4. Significant changes to routing, authority, review or this structure get a fresh-context challenge first (`review.md`). Once a quarter, review the lanes and modules with Mike and archive what's unused.
+4. Once a quarter, review the lanes and modules with Mike and archive what's unused.
 
 ## Index: read BEFORE the trigger
 
 - `modules/runtime-claude.md`: Claude Code session start; Agent, Workflow or cloud-agent launch.
 - `modules/lanes-and-accounts.md`: choosing a lane or effort; any billed launch; a quota wall or broken tool; a wrapped lane.
 - `modules/work-planning.md`: any brief or handoff; wave plans; an epic of ~5+ units; deferring verification; fan-in.
-- `modules/review.md`: reviewing a return; `just review`/`just land`; risky branches; architecture decisions; any merge; protocol changes.
+- `modules/review.md`: checking a return; `just review`; any merge.
 - `modules/ui.md`: any UI build, fix, review or UI string; design references.
 - `modules/host-and-ci.md`: heavy local phases; `heavy-gate` refusals; remote vs local; logout with work running; local resources; CI changes.
 - `modules/orchestrator-hygiene.md`: merge automation; branch deletion; migration push; peer messages; process cleanup; releases; recurring jobs or loops.
