@@ -46,4 +46,4 @@ Read WHEN starting a session, at every heartbeat, before holding for a wait, aft
   - Take over its claims immediately from its on-disk state.
   - Notify Mike once.
   - After a host or app restart, sweep ALL peers' claims.
-- With 2+ claimable items with disjoint write-sets, keep 2+ leaves in flight.
+- Claimable items with disjoint write-sets can run as parallel leaves when each is big enough to repay a leaf's start-up reading. Do small ones directly.

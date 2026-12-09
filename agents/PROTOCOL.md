@@ -2,7 +2,7 @@
 
 One protocol for every agent runtime (Claude Code imports it from `~/.claude/CLAUDE.md`; T3 Code's Claude threads load it the same way). **Codex is retired (Mike, 2026-12-07): never route work to it.** This kernel is always loaded. The detail lives in `~/.config/agents/modules/`: **read the indexed module BEFORE its trigger action.** This repo is PUBLIC: no work-sensitive content, no secrets. Trimmed 2026-11-26; the pre-trim text and every incident note are in `archive/pre-trim-2026-11-26/` (with `MAP.md` showing where each rule went).
 
-Machine-local companions (never synced): `~/.claude/delegation-preamble.md`, `~/.claude/model-economics.json` (model IDs, seat, meters, `project_routing`), `~/.claude/cloud-runners.md`, and per-project memory.
+Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus its per-repo sections in `~/.claude/delegation-preamble.d/`, `~/.claude/model-economics.json` (model IDs, seat, meters, `project_routing`), `~/.claude/cloud-runners.md`, and per-project memory.
 
 ## Mode
 
@@ -20,7 +20,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md`, `~/
 
 - Delegate for real parallelism, context isolation, tool fit, or savings that survive the cost of specifying and reviewing. Keep short, ambiguous, judgment-coupled or verify≈solve work inline. Ask: can I verify this without redoing it?
 - Keep with the director: intent, decomposition, architecture and design decisions, security judgment, the user conversation, and review of every return.
-- Every brief: the preamble first, then outcome, constraints, authority, write-set, runnable verification, hard stop and return shape. Inline the rules local gates would reward breaking. Diagnoses are refutable hypotheses. Briefs and epics: `work-planning.md`.
+- Every brief: the preamble (universal + the target repo's section) first, then outcome, constraints, authority, write-set, runnable verification, hard stop and return shape. Inline the rules local gates would reward breaking. Diagnoses are refutable hypotheses. Briefs and epics: `work-planning.md`.
 - **Pin model AND effort on every call.** Report requested vs observed; unobservable = UNKNOWN.
 
 ## Lanes and accounts

@@ -4,7 +4,7 @@ Read WHEN writing any delegation brief, planning waves, picking up an epic of ~5
 
 ## Briefs
 
-- Every leaf brief starts with the full `~/.claude/delegation-preamble.md` (machine-local standing guards), then a role dossier if one exists (`~/.claude/roles/<role>.md`, created the 2nd time a role recurs, holding role facts only).
+- Every leaf brief starts with `~/.claude/delegation-preamble.md` (the universal standing guards) followed by the target repo's section, `~/.claude/delegation-preamble.d/<repo>.md`, never the other repos' sections. Then a role dossier if one exists (`~/.claude/roles/<role>.md`, created the 2nd time a role recurs, holding role facts only).
 - State the outcome, constraints, authority boundary, write-set, runnable verification, hard stop and return shape. Leave open what the leaf should investigate; don't prescribe it.
 - **Rules the local gates reward breaking go INLINE.** If the wrong answer passes local typecheck and tests (prod-only migration behavior, CI-only env flags), restate the rule in the brief. Also inline every entry of the repo's `docs/agents/env-deltas.md` whose surfaces intersect the write-set, and use the CI-shaped invocation of each gate.
 - **Diagnoses are hypotheses.** Debug and redo briefs state your diagnosis AS a hypothesis, with permission to refute it. A refutation is the system working.
