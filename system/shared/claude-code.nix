@@ -52,6 +52,7 @@ let
           };
       "${dir}/skills/design-duel" = link "skills/design-duel";
       "${dir}/skills/frontend-design" = link "skills/frontend-design";
+      "${dir}/skills/nano-banana" = link "skills/nano-banana";
     };
   # `claude-utc`, `claude-voidpet`: Claude Code on that subscription (plain `claude` = personal).
   accountCommand =
