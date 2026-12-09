@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Generate or edit images with Google's Gemini image models (Nano Banana).
+
+usage: gen-image "prompt" [-i input.png ...] [-o out/dir] [-n name] [--model ID]
+       gen-image --list-models
+
+The key comes from GEMINI_API_KEY, else ~/.config/gemini/api-key (mode 600),
+else Doppler (project google, config dev, secret GEMINI_API_KEY). It is never
+printed. The model comes from --model,
+else GEMINI_IMAGE_MODEL, else the newest image-capable model the key can see.
+Image parts are saved as PNG/JPEG/WebP; a text part holding an <svg> is saved
+as .svg; other text is printed. Saved paths are printed one per line.
+"""
+import argparse, base64, json, mimetypes, os, re, subprocess, sys, urllib.error, urllib.request
+
+API = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def api_key():
+    key = os.environ.get("GEMINI_API_KEY")
+    if key:
+        return key
+    path = os.path.expanduser("~/.config/gemini/api-key")
+    if os.path.exists(path):
+        with open(path) as f:
+            key = f.read().strip()
+        if key:
+            return key
+    try:
+        out = subprocess.run(
+            ["doppler", "secrets", "get", "GEMINI_API_KEY", "-p", "google", "-c", "dev", "--plain"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        out = None
+    if out and out.returncode == 0 and out.stdout.strip():
+        return out.stdout.strip()
+    sys.exit("gen-image: no Gemini key in GEMINI_API_KEY, ~/.config/gemini/api-key or Doppler "
+             "(google/dev). Create one at https://aistudio.google.com/apikey.")
+
+
+def call(method, path, key, body=None):
+    req = urllib.request.Request(
+        f"{API}/{path}", method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"x-goog-api-key": key, "content-type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"gen-image: HTTP {e.code}: {e.read().decode(errors='replace')[:2000]}")
+
+
+def image_models(key):
+    models, token = [], ""
+    while True:
+        page = call("GET", f"models?pageSize=1000{'&pageToken=' + token if token else ''}", key)
+        models += page.get("models", [])
+        token = page.get("nextPageToken")
+        if not token:
+            break
+    return [(m["name"].removeprefix("models/"), m.get("displayName", "")) for m in models
+            if ("image" in m["name"] or "banana" in m["name"] or "Nano Banana" in m.get("displayName", ""))
+            and "generateContent" in m.get("supportedGenerationMethods", [])]
+
+
+def pick_model(key):
+    models = image_models(key)
+    if not models:
+        sys.exit("gen-image: this key sees no image-capable models; pass --model.")
+    # The newest numbered "Nano Banana N" (not Pro or Lite), stable before preview.
+    numbered = []
+    for name, display in models:
+        m = re.fullmatch(r"Nano Banana ([\d.]+)", display.strip())
+        if m:
+            numbered.append(([int(x) for x in m.group(1).split(".")], "preview" not in name, name))
+    if numbered:
+        return max(numbered)[2]
+    return models[-1][0]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("prompt", nargs="?")
+    ap.add_argument("-i", "--input", action="append", default=[], help="input image to edit or use as reference")
+    ap.add_argument("-o", "--out", default=".", help="output directory")
+    ap.add_argument("-n", "--name", default="image", help="output file stem")
+    ap.add_argument("--model", default=os.environ.get("GEMINI_IMAGE_MODEL"))
+    ap.add_argument("--list-models", action="store_true")
+    a = ap.parse_args()
+    key = api_key()
+    if a.list_models:
+        print("\n".join(f"{name}\t{display}" for name, display in image_models(key)))
+        return
+    if not a.prompt:
+        ap.error("a prompt is required")
+    model = a.model or pick_model(key)
+    parts = [{"text": a.prompt}]
+    for path in a.input:
+        mime = mimetypes.guess_type(path)[0] or "image/png"
+        with open(path, "rb") as f:
+            parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(f.read()).decode()}})
+    resp = call("POST", f"models/{model}:generateContent", key, {
+        "contents": [{"parts": parts}],
+        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+    })
+    os.makedirs(a.out, exist_ok=True)
+    saved, n = [], 0
+    for cand in resp.get("candidates", []):
+        for part in cand.get("content", {}).get("parts", []):
+            data = part.get("inlineData") or part.get("inline_data")
+            if data:
+                ext = mimetypes.guess_extension(data.get("mimeType") or data.get("mime_type") or "image/png") or ".png"
+                path = os.path.join(a.out, f"{a.name}{'-' + str(n) if n else ''}{ext}")
+                with open(path, "wb") as f:
+                    f.write(base64.b64decode(data["data"]))
+                saved.append(path); n += 1
+            elif "text" in part:
+                svg = re.search(r"<svg[\s\S]*?</svg>", part["text"])
+                if svg:
+                    path = os.path.join(a.out, f"{a.name}{'-' + str(n) if n else ''}.svg")
+                    with open(path, "w") as f:
+                        f.write(svg.group(0))
+                    saved.append(path); n += 1
+                else:
+                    print(part["text"], file=sys.stderr)
+    if not saved:
+        reason = resp.get("promptFeedback") or [c.get("finishReason") for c in resp.get("candidates", [])]
+        sys.exit(f"gen-image: {model} returned no image ({reason})")
+    print(f"model: {model}", file=sys.stderr)
+    print("\n".join(saved))
+
+
+if __name__ == "__main__":
+    main()
