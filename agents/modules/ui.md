@@ -12,7 +12,7 @@ Read WHEN building, fixing or reviewing any web or native-mobile UI or UI string
 
 - **Where UI work runs (Mike, 2026-12-08, loosened the same day):**
   - Design work (proposals, design-duel rounds, boards, Mike's decisions, words sheets, QA boards) may be led from the workstation coordinator or from a Mac session.
-  - Only publishing to Claude Design must happen on the Mac. The Mac's Claude (desktop or CLI) has the Artifact tool and Linux Claude doesn't, so a workstation-led round delegates the publish step to the Mac over the T3 link.
+  - Workstation Claude sessions have the Artifact tool too (verified 2026-12-09), so boards publish from either machine. Publish from a folder inside the session's working dirs or scratchpad.
   - Heavy steps run on the workstation.
   - Building waits for Mike's approval of the board.
 - Delegated implementation goes to the Claude UI lane (Fable-low by default, Opus fallback; `lanes-and-accounts.md`).
