@@ -16,6 +16,11 @@ secrets:
         echo "SSH key bootstrapped"; \
     fi
 
+# Workstation: pull the latest pushed dotfiles into /etc/nixos, then rebuild and switch.
+update:
+    sudo nix flake update dotfiles --flake /etc/nixos
+    sudo nixos-rebuild switch --flake /etc/nixos#workstation
+
 # Run on the workstation after installing the template in /etc/nixos.
 nixos command="switch":
     sudo nixos-rebuild {{command}} --flake /etc/nixos#workstation
