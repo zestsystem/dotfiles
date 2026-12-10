@@ -5,7 +5,7 @@ description: Generate or edit real image assets (icons, logos, illustrations, tr
 
 # Nano Banana assets
 
-`~/.config/claude-code/bin/gen-image` calls the Gemini API with the newest image model the key can see (override with `--model` or `GEMINI_IMAGE_MODEL`; `--list-models` shows them). The key comes from `GEMINI_API_KEY`, the machine-local `~/.config/gemini/api-key`, or Doppler `google/dev`. If neither has one, the script says so: tell Mike, who creates it at https://aistudio.google.com/apikey.
+`~/.config/claude-code/bin/gen-image` calls the Gemini API with the newest image model the key can see (override with `--model` or `GEMINI_IMAGE_MODEL`; `--list-models` shows them). The key comes from `GEMINI_API_KEY`, the machine-local `~/.config/gemini/api-key`, or the UTC repo's sops dev tier (`secrets/tools/dev.enc.yaml`, read with the dev age key; set `UTC_REPO` if the checkout isn't at `~/Projects/work/utc/main`). If none has one, the script says so: tell Mike, who creates it at https://aistudio.google.com/apikey.
 
 ```sh
 gen-image "flat crimson ticket icon, transparent background, 512px" -o assets/icons -n ticket

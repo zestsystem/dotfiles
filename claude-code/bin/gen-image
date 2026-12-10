@@ -5,8 +5,9 @@ usage: gen-image "prompt" [-i input.png ...] [-o out/dir] [-n name] [--model ID]
        gen-image --list-models
 
 The key comes from GEMINI_API_KEY, else ~/.config/gemini/api-key (mode 600),
-else Doppler (project google, config dev, secret GEMINI_API_KEY). It is never
-printed. The model comes from --model,
+else the UTC repo's sops dev tier (secrets/tools/dev.enc.yaml, decrypted with
+~/.config/utc/sops/keys/dev.age; repo from UTC_REPO, default
+~/Projects/work/utc/main). It is never printed. The model comes from --model,
 else GEMINI_IMAGE_MODEL, else the newest image-capable model the key can see.
 Image parts are saved as PNG/JPEG/WebP; a text part holding an <svg> is saved
 as .svg; other text is printed. Saved paths are printed one per line.
@@ -26,17 +27,23 @@ def api_key():
             key = f.read().strip()
         if key:
             return key
-    try:
-        out = subprocess.run(
-            ["doppler", "secrets", "get", "GEMINI_API_KEY", "-p", "google", "-c", "dev", "--plain"],
-            capture_output=True, text=True, timeout=30,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        out = None
-    if out and out.returncode == 0 and out.stdout.strip():
-        return out.stdout.strip()
-    sys.exit("gen-image: no Gemini key in GEMINI_API_KEY, ~/.config/gemini/api-key or Doppler "
-             "(google/dev). Create one at https://aistudio.google.com/apikey.")
+    repo = os.path.expanduser(os.environ.get("UTC_REPO", "~/Projects/work/utc/main"))
+    enc = os.path.join(repo, "secrets/tools/dev.enc.yaml")
+    age_key = os.path.expanduser("~/.config/utc/sops/keys/dev.age")
+    if os.path.exists(enc) and os.path.exists(age_key):
+        cmd = ["sops", "decrypt", "--extract", '["GEMINI_API_KEY"]', enc]
+        if subprocess.run(["sh", "-c", "command -v sops"], capture_output=True).returncode != 0:
+            cmd = ["nix", "shell", "nixpkgs#sops", "-c"] + cmd
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=180,
+                                 env={**os.environ, "SOPS_AGE_KEY_FILE": age_key})
+        except (OSError, subprocess.TimeoutExpired):
+            out = None
+        if out and out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
+    sys.exit("gen-image: no Gemini key in GEMINI_API_KEY, ~/.config/gemini/api-key or the UTC sops "
+             "dev tier (secrets/tools/dev.enc.yaml; set UTC_REPO if the checkout is elsewhere). "
+             "Create one at https://aistudio.google.com/apikey.")
 
 
 def call(method, path, key, body=None):
