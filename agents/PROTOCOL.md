@@ -67,7 +67,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 - **G3** Vendor CI-resource hygiene, only for resources with CI naming AND dead provenance: delete PlanetScale `ci-*` branches and passwords whose runs are inactive; **cancel** (never delete) wedged or superseded GitHub workflow runs. Never main, staging or named-dev resources. Audit: log the deadness proof for each.
 - **G4** CI workflow tuning via normal PRs: timeout re-baselines with the measured basis, concurrency and paths-filter changes. **No runner upsizing** (the no-CI-cost-increase rule). Never anything that changes what gates verify.
 - **G5** NOPASSWD `xcode-select --switch` only, for mobile-QA host repair.
-- Linear API token fallback: Doppler project `linear` (never print it).
+- Linear API token fallback: `LINEAR_API_TOKEN` in the UTC repo's sops dev tier, `secrets/tools/dev.enc.yaml` (inject with `utc-secrets run -p tools -c dev`; never print it).
 
 ## Keeping it short
 
