@@ -3,6 +3,19 @@
   "env": {
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "600000"
   },
+  "permissions": {
+    "allow": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Agent"
+    ],
+    "defaultMode": "bypassPermissions"
+  },
   "hooks": {
     "Notification": [
       {
@@ -112,17 +125,5 @@
   "feedbackSurveyState": {
     "lastShownTime": 1754078592851
   },
-  "permissions": {
-    "defaultMode": "bypassPermissions",
-    "allow": [
-      "Bash",
-      "Read",
-      "Edit",
-      "Write",
-      "NotebookEdit",
-      "WebFetch",
-      "WebSearch",
-      "Agent"
-    ]
-  }
+  "advisorModel": "fable"
 }
