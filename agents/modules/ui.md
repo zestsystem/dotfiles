@@ -6,7 +6,7 @@ Read WHEN building, fixing or reviewing any web or native-mobile UI or UI string
 
 - **Load the Emil skills (`emil-*`) for every UI build, fix or review, and for every UI string** (`emil-unslop-writing`), web and mobile. Restate the relevant rules in UI leaf briefs.
 - **Show Mike a quick proposal first** (a Claude Design canvas or equivalent, Today vs Proposed) before building any UI change.
-- Ground designs in the existing structure. Check the roles and flows in code before endorsing a design.
+- Ground designs in the existing structure. Check the roles and flows in code before endorsing a design. AI concept images (Nano Banana, on trial since 2026-12-09) are for exploring a redesign or new screen only, and always get rebuilt from the real product: rules in the design-duel skill, section 3.
 
 ## Routing
 
