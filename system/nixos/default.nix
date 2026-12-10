@@ -65,8 +65,15 @@ in
           ReconnectIntervals = "1,2,4,8,16,32,64";
         };
       };
+      # Keep BLE HID mice (e.g. MX Anywhere 2) from timing out while idle overnight.
+      input = {
+        General = {
+          UserspaceHID = true;
+          IdleTimeout = 0;
+        };
+      };
     };
-    # MediaTek MT7927 BLE mice (e.g. MX Anywhere 2) drop when btusb USB autosuspend kicks in.
+    # Keep USB BT controllers (Qualcomm WCN7850 0489:e11c / MT7927) awake — never autosuspend.
     boot.kernelParams = [ "btusb.enable_autosuspend=n" ];
     # Newest kernel from a newer nixpkgs pin: MT7927 (X870E onboard) Bluetooth needs Linux 7.1+,
     # and the main pin's newest kernel is older than that.
@@ -197,7 +204,27 @@ in
               '';
             });
           })
-          newer.google-chrome
+          # Chrome on Linux leaks org.bluez.Adapter1.StartDiscovery over the system D-Bus
+          # (WebAuthn caBLE / Web Bluetooth), leaving `Discovering: yes` permanently and
+          # suppressing Linux's passive BLE auto-connect scan for sleeping mice (MX Anywhere 2).
+          # Blocking only the system bus keeps session-bus features (keyring, portals, Wayland)
+          # intact while preventing Chrome from ever locking the Bluetooth adapter.
+          (pkgs.symlinkJoin {
+            name = "google-chrome-no-bt";
+            paths = [ newer.google-chrome ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
+              rm -rf "$out/bin" "$out/share/applications"
+              mkdir -p "$out/bin" "$out/share/applications"
+              makeWrapper "${newer.google-chrome}/bin/google-chrome-stable" "$out/bin/google-chrome-stable" \
+                --set DBUS_SYSTEM_BUS_ADDRESS "unix:path=/nonexistent"
+              ln -s google-chrome-stable "$out/bin/google-chrome"
+              for f in "${newer.google-chrome}"/share/applications/*.desktop; do
+                substitute "$f" "$out/share/applications/$(basename "$f")" \
+                  --replace-fail "${newer.google-chrome}/bin/google-chrome-stable" "$out/bin/google-chrome-stable"
+              done
+            '';
+          })
           newer.slack
           newer.code-cursor
           newer.android-studio
