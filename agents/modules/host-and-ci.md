@@ -16,7 +16,7 @@ Read WHEN choosing where work runs, starting any heavy local phase, handling a `
 - **Every heavy phase goes through `heavy-gate run --label "<unit> <what>" -- <cmd>`,** by any director or leaf, in any project. That covers DB or browser suites, full typecheck or build, e2e and docker stacks, and simulators.
   - Wrap the phase, not the whole leaf.
   - It admits only when the gauge passes (memory, load per core, disk) and a lease slot is free.
-  - Slot count and limits live in `agents/heavy-gate.conf`; don't restate them.
+  - Slot count and limits live in `agents/heavy-gate.conf`, with per-host overrides in `agents/heavy-gate.<host>.conf`; don't restate them.
   - `check` is advisory only. Exit 75 plus a `HEAVY_GATE=` line means it was gated: the command never started.
 - A detached resource (`docker compose up -d`, a booted simulator) outlives the lease. Run it through a foreground command that also tears it down.
 - **Gated: never busy-wait.** The director routes the phase off the host, in this order:

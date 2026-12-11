@@ -26,7 +26,7 @@ killed: there is no stale-lease reclamation and no pid-reuse window. A DETACHED 
 a booted simulator) outlives the lease, so run it through a foreground command that also tears it down.
 
 Thresholds come from one host-wide file, ~/.config/agents/heavy-gate.conf (key=value: min_mem_free_pct,
-max_load_per_core, min_disk_free_pct, slots). HEAVY_GATE_CONF, HEAVY_GATE_STATE_DIR and HEAVY_GATE_MEMINFO
+max_load_per_core, min_disk_free_pct, slots), then heavy-gate.<short hostname>.conf beside it if present (its keys win). HEAVY_GATE_CONF, HEAVY_GATE_STATE_DIR and HEAVY_GATE_MEMINFO
 exist for the test suite only.
 """
 import fcntl
@@ -49,21 +49,30 @@ def emit(line):
     print(line, file=sys.stderr, flush=True)
 
 
+def conf_files():
+    """The host-wide file, then an optional per-host override (heavy-gate.<short hostname>.conf) beside it."""
+    files = [CONF]
+    if not os.environ.get("HEAVY_GATE_CONF"):
+        host = os.uname().nodename.split(".")[0].lower()
+        files.append(os.path.join(os.path.dirname(CONF), f"heavy-gate.{host}.conf"))
+    return [f for f in files if os.path.exists(f)]
+
+
 def load_conf():
     conf = dict(DEFAULTS)
-    if os.path.exists(CONF):
-        for raw in open(CONF, encoding="utf-8"):
+    for path in conf_files():
+        for raw in open(path, encoding="utf-8"):
             line = raw.split("#", 1)[0].strip()
             if not line:
                 continue
             key, _, value = line.partition("=")
             key, value = key.strip(), value.strip()
             if key not in DEFAULTS:
-                sys.exit(f"heavy-gate: unknown key {key!r} in {CONF}")
+                sys.exit(f"heavy-gate: unknown key {key!r} in {path}")
             try:
                 conf[key] = float(value)
             except ValueError:
-                sys.exit(f"heavy-gate: {key}={value!r} in {CONF} is not a number")
+                sys.exit(f"heavy-gate: {key}={value!r} in {path} is not a number")
     if not (0 <= conf["min_mem_free_pct"] <= 100 and 0 <= conf["min_disk_free_pct"] <= 100):
         sys.exit("heavy-gate: percentage thresholds must be within 0..100")
     if conf["max_load_per_core"] <= 0 or conf["slots"] < 1 or conf["slots"] != int(conf["slots"]):
