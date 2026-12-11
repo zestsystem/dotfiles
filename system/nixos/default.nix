@@ -150,9 +150,17 @@ in
     # ~/.local/bin on every login shell's PATH, not just zsh's: T3 Code's SSH environments start
     # agents through `sh -lc`, which must find the native `claude` installed there.
     environment.localBinInPath = true;
+    # Use Gemini CLI for Family A in `just review` so every PR gets a cross-vendor Gemini + Claude
+    # check without requiring a Codex subscription (falls back to Claude stand-in if not signed in).
+    environment.variables.UTC_REVIEW_FAMILY_A = "gemini";
     programs.steam.enable = lib.mkDefault true;
     # Docker instead of the Mac's OrbStack.
     virtualisation.docker.enable = lib.mkDefault true;
+    # Prevent newly created Linux Docker veth interfaces from emitting IPv6 ADDRCONF netlink
+    # events that trigger Chromium ERR_NETWORK_CHANGED during parallel isolated E2E runs.
+    # Keep loopback IPv6 enabled (`lo`); NetworkManager still manages IPv6 on physical NICs.
+    boot.kernel.sysctl."net.ipv6.conf.default.disable_ipv6" = 1;
+    boot.kernel.sysctl."net.ipv6.conf.lo.disable_ipv6" = 0;
     programs.firefox.enable = true;
     users.users.${cfg.username} = {
       isNormalUser = true;

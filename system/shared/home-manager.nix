@@ -44,6 +44,7 @@ in
     LC_CTYPE = "en_US.UTF-8";
     PULUMI_K8S_SUPPRESS_HELM_HOOK_WARNINGS = "true";
     PULUMI_SKIP_UPDATE_CHECK = "true";
+    UTC_REVIEW_FAMILY_A = "gemini";
   };
 
   # On PATH for every zsh, not just interactive ones: .zshenv loads these, so `ssh host cmd`, T3 Code's
