@@ -42,7 +42,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 ## Execution safety
 
 - Count fan-in returns against launches before synthesizing. Bash leaves go through `leaf-run`; run `leaf-sweep` at start, before logout and after fan-outs.
-- **The workstation is the default host for ALL work (Mike, 2026-12-07):** directors (T3 Code), leaves, reviews, deploys and heavy phases run there. The Mac does only macOS-only work: Xcode, simulators, signing and Keychain. Design work (duels, boards, proposals) and publishing to Claude Design run from either machine (`ui.md`). A Mac session reaches the workstation with `on-pc`. Every heavy phase goes through `heavy-gate run`; CI is the fallback; never increase CI cost without Mike (`host-and-ci.md`).
+- **The workstation is the default host for ALL work (Mike, 2026-12-07):** directors (T3 Code), leaves, reviews, deploys and heavy phases run there. The Mac does only macOS-only work: Xcode, simulators, signing and Keychain. Design work (duels, boards, proposals) and publishing to Claude Design run from either machine (`ui.md`). A Mac session reaches the workstation with `on-pc`. Every heavy phase goes through `heavy-gate run`. **Never send work to paid CI (Mike, 2026-12-11):** if the workstation is busy, wait for a slot; never increase CI cost (`host-and-ci.md`).
 - Kill only processes you own, by PID. Tear down what you boot.
 - Every billed loop has a hard cap and stops with `NEEDS DIRECTOR`.
 - Merge watchers gate on PASS. Re-check migration numbers right before push. Freeze migration merges during any release pipeline. Peer messages are undelivered until proven received (`orchestrator-hygiene.md`).
