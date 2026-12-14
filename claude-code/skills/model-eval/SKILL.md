@@ -5,9 +5,11 @@ description: Run the frozen new-model eval battery (screen a newly released mode
 
 # Model eval battery
 
-The battery is reproducible because it lives on disk, not in a chat. Everything that defines a run (pinned SHAs, briefs,
-answer keys, harness scripts, judge rubric, results) lives machine-local in `~/.claude/model-eval/`. This skill is procedure
-only. Never copy task content, answer keys or results into this file: it syncs to a public repo.
+The battery is reproducible because it lives in a repo, not in a chat. Everything that defines a run (pinned SHAs, briefs,
+answer keys, harness scripts, judge rubric, results) lives in the PRIVATE repo `zestsystem/model-eval`, cloned to
+`~/.claude/model-eval/` on every machine (`gh repo clone zestsystem/model-eval ~/.claude/model-eval`). Pull before a round,
+commit and push after every step that writes, so any machine can pick a round up. This skill is procedure only. Never copy
+task content, answer keys or results into this file: it syncs to a public repo.
 
 ## Before anything else
 1. Read `~/.claude/model-eval/BATTERY.md` (axes, task classes, history), then the newest round's `SPEC.md`
@@ -44,6 +46,13 @@ thresholds.
 - Every run is a result: failed, refused, capped and contaminated runs are listed, never dropped.
 - Screen ≠ adoption. Routing changes need ~3 graded production results plus the fresh-context challenge. Draft protocol
   changes, never apply them.
+
+## Team rounds (director + subagents)
+A round may compare TEAM configs (a director model plus its subagent pool) instead of single executors. Arms are configs;
+each director routes freely inside its pool and its routing is scored. Directors run as T3 threads on each repo's own
+provider instances; first run a no-repo smoke test that every director can spawn every pool model, recording requested vs
+observed model. Units must reward decomposition (epics, seeded bad subagent returns, debugging), and director-level metrics
+(brief quality, review catch-rate, delegate-or-inline judgment, per-vendor quota) are graded beside the outcome.
 
 ## Dual-director rounds
 Mike may run the same round under more than one director. If units.lock already exists, read it
