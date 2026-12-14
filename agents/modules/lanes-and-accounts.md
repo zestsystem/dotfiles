@@ -11,7 +11,7 @@ This is a factual update, not a routing debate. Fallbacks also use the newest mo
 
 ## Routing
 
-- **Codex is retired (Mike, 2026-12-07: "i dont use codex").** No Sol, Astra, Terra or Luna lanes, no `codex exec`, no Codex Cloud. Old briefs or scripts that name them route to the Claude lane below that does the same job.
+- **Codex is retired (Mike, 2026-12-07: "i dont use codex").** No Sol, Astra, Terra or Luna lanes, no `codex exec`, no Codex Cloud. Old briefs or scripts that name them route to the Claude lane below that does the same job. Exception: Astra (via the T3 `codex-<project>` provider) may run as an arm, director or judge inside a Mike-approved `model-eval` round named in its SPEC (team-v3, 2026-12-14); no production routing follows from that without Mike.
 - **Opus: default executor** for anything a written prompt can specify: backend, infra, non-UI mobile, services, research, mechanical sweeps, browser and simulator QA.
   - Effort: low for mechanical work; medium for read-only investigation, attribution and verification runs; high for substantive work and any "make everything green" contract; xhigh only by explicit escalation.
 - **Opus high: judgment work.** Architecture consults, spec drafting, root-causing, and an optional fresh-context review.

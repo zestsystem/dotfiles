@@ -1,6 +1,6 @@
 # Agent Working Protocol: kernel
 
-One protocol for every agent runtime (Claude Code imports it from `~/.claude/CLAUDE.md`; T3 Code's Claude threads load it the same way). **Codex is retired (Mike, 2026-12-07): never route work to it.** This kernel is always loaded. The detail lives in `~/.config/agents/modules/`: **read the indexed module BEFORE its trigger action.** This repo is PUBLIC: no work-sensitive content, no secrets. Trimmed 2026-11-26; the pre-trim text and every incident note are in `archive/pre-trim-2026-11-26/` (with `MAP.md` showing where each rule went).
+One protocol for every agent runtime (Claude Code imports it from `~/.claude/CLAUDE.md`; T3 Code's Claude threads load it the same way). **Codex is retired (Mike, 2026-12-07): never route work to it,** except as an arm, director or judge in a Mike-approved `model-eval` round named in that round's SPEC (team-v3, approved 2026-12-14). This kernel is always loaded. The detail lives in `~/.config/agents/modules/`: **read the indexed module BEFORE its trigger action.** This repo is PUBLIC: no work-sensitive content, no secrets. Trimmed 2026-11-26; the pre-trim text and every incident note are in `archive/pre-trim-2026-11-26/` (with `MAP.md` showing where each rule went).
 
 Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus its per-repo sections in `~/.claude/delegation-preamble.d/`, `~/.claude/model-economics.json` (model IDs, seat, meters, `project_routing`), `~/.claude/cloud-runners.md`, and per-project memory.
 
@@ -25,7 +25,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 
 ## Lanes and accounts
 
-- **Opus** executes by default (high for substantive work, low for mechanical). **Opus high** does judgment work. **Claude UI lane** (Fable-low, Opus fallback) does all DELEGATED UI implementation, never k3 automatically. **Fable** does design direction and judgment, Mike-started only. **Sonnet** handles harness, exploration and copy work. k3 and Grok only on Mike's explicit ask. **No Codex lanes** (retired 2026-12-07).
+- **Opus** executes by default (high for substantive work, low for mechanical). **Opus high** does judgment work. **Claude UI lane** (Fable-low, Opus fallback) does all DELEGATED UI implementation, never k3 automatically. **Fable** does design direction and judgment, Mike-started only. **Sonnet** handles harness, exploration and copy work. k3 and Grok only on Mike's explicit ask. **No Codex lanes** (retired 2026-12-07; `model-eval` round arms excepted, see line 3).
 - **Always use the newest model in each family** (Mike, 2026-11-26). A newer one in the catalog gets a smoke test, then an update everywhere it's pinned (`lanes-and-accounts.md`). Exact IDs live in `model-economics.json`.
 - **Every billed launch is project-scoped:** confirm home → account → project from the CLI's own identity before launching. Never borrow another project's quota; only Mike logs in. Subscriptions only, never metered.
 - Usage wall → check for a reset first; a wall on one Claude family falls back one tier on the same project home. Details: `lanes-and-accounts.md`.
