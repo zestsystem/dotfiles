@@ -103,6 +103,13 @@ in
       fi
     ''
   );
+  # Mirror machine-local skills (e.g. ~/.claude/skills/emil-* and ~/.claude/emilkowalski-skills)
+  # across every account/agent skill directory without storing private/course skills in this repo.
+  home.activation.syncLocalSkills = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -x "${../../claude-code/bin/sync-local-skills}" ]; then
+      SYNC_LOCAL_SKILLS_QUIET=1 ${pkgs.bash}/bin/bash "${../../claude-code/bin/sync-local-skills}" || true
+    fi
+  '';
   home.packages = lib.optionals pkgs.stdenv.isLinux (
     map accountCommand accounts ++ map webCommand webAccounts
   );

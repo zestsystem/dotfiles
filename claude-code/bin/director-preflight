@@ -127,6 +127,19 @@ print(" ".join(out) if out else "NONE")' 2>/dev/null)"
   fi
 fi
 
+# --- local skills mirror (keeps ~/.claude/skills mirrored into account/agent homes) ------------------------------
+sync_bin="$(dirname "$0")/sync-local-skills"
+if [ -x "$sync_bin" ]; then
+  added="$(SYNC_LOCAL_SKILLS_QUIET=1 SYNC_LOCAL_SKILLS_REPORT_ADDED=1 "$sync_bin" 2>/dev/null || echo "")"
+  if [ -n "$added" ] && [ "$added" -gt 0 ] 2>/dev/null; then
+    say FIXED skills "mirrored +${added} local skill link(s) across agent homes"
+  elif [ -n "$added" ]; then
+    say OK skills "local skills synced across agent homes"
+  else
+    say WARN skills "sync-local-skills failed"
+  fi
+fi
+
 # --- summary ------------------------------------------------------------------------------------------------------
 if [ "${#warns[@]}" -gt 0 ]; then
   printf 'PREFLIGHT: %d warning(s) — keep working; tell Mike: %s\n' "${#warns[@]}" "$(printf '%s; ' "${warns[@]}")"

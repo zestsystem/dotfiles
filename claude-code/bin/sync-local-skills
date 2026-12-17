@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Mirror locally installed personal skills (e.g. aiforui.dev emil-* and emilkowalski/skills)
+# from ~/.claude/skills into every account/agent skill directory without overwriting
+# Nix-managed or cache-managed symlinks. Keeps private/course skills machine-local.
+set -euo pipefail
+
+SRC_DIR="$HOME/.claude/skills"
+EMIL_PUB_DIR="$HOME/.claude/emilkowalski-skills/skills"
+
+if [ ! -d "$SRC_DIR" ]; then
+  exit 0
+fi
+
+# Ensure all cloned public emilkowalski/skills are linked into ~/.claude/skills first.
+if [ -d "$EMIL_PUB_DIR" ]; then
+  for skill in "$EMIL_PUB_DIR"/*; do
+    [ -f "$skill/SKILL.md" ] || continue
+    name="$(basename "$skill")"
+    dest="$SRC_DIR/$name"
+    if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+      ln -s "$skill" "$dest"
+    fi
+  done
+fi
+
+TARGETS=()
+for d in "$HOME"/.claude-*/skills "$HOME/.gemini/config/skills" "$HOME/.codex/skills" "$HOME"/.codex-*/skills; do
+  [ -d "$d" ] && TARGETS+=("$d")
+done
+
+total_added=0
+for target_dir in "${TARGETS[@]}"; do
+  count=0
+  for entry in "$SRC_DIR"/*; do
+    [ -f "$entry/SKILL.md" ] || continue
+    name="$(basename "$entry")"
+    case "$name" in
+      design-duel|design-duel.backup|frontend-design|nano-banana|synced|.trash) continue ;;
+    esac
+    link_target=""
+    if [ -L "$entry" ]; then
+      link_target="$(readlink "$entry" || true)"
+    fi
+    case "$link_target" in
+      *"/votion-skills/"*|*"/nix/store/"*) continue ;;
+    esac
+    dest="$target_dir/$name"
+    if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+      ln -s "$entry" "$dest"
+      count=$((count + 1))
+      total_added=$((total_added + 1))
+    fi
+  done
+  if [ "${SYNC_LOCAL_SKILLS_QUIET:-0}" != "1" ]; then
+    echo "Synced +${count} skills into $target_dir"
+  fi
+done
+
+if [ "${SYNC_LOCAL_SKILLS_REPORT_ADDED:-0}" = "1" ]; then
+  echo "$total_added"
+fi
