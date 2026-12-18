@@ -6,7 +6,7 @@ Read WHEN starting a session that does tracked work, or before claiming, taking 
 
 ## Linear
 
-- **Labels** (one per issue): `agent:claude`, `agent:k3`, `agent:human-only` (`agent:codex` is legacy: Codex is retired, so treat its claims as stale). No label means unclaimed. `agent:human-only` is untouchable: only Mike sets or clears it.
+- **Labels** (one per issue): `agent:claude`, `agent:k3`, `agent:human-only`, `agent:codex` (Astra lanes, back 2026-12-18). No label means unclaimed. `agent:human-only` is untouchable: only Mike sets or clears it.
 - **When:** before In Progress, or whenever work spans sessions. Quick live single-session fixes are exempt. A parent claim covers unlabeled children; a child's own label overrides.
 - **How:**
   1. Run `git ls-remote origin | grep -i <issue-id>` first: a labeled issue with no comment may already have work in flight.

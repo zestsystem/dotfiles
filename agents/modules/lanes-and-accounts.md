@@ -2,7 +2,7 @@
 
 Read WHEN choosing who runs a task, picking effort, launching any billed Claude call, or handling a quota wall or a broken tool. Exact model IDs, meters and the seat live in the machine-local `~/.claude/model-economics.json`; this file names families so a model release doesn't make it wrong. Before routing to a model name, check it against the live catalog.
 
-**Always the newest model in each family (Mike, 2026-11-26: "we should never use outdated models").** When a catalog lists a newer model in a family you use (Fable, Opus, Sonnet, Haiku), or a release note announces one:
+**Always the newest model in each family (Mike, 2026-11-26: "we should never use outdated models").** When a catalog lists a newer model in a family you use (Fable, Opus, Sonnet, Haiku, Astra), or a release note announces one:
 1. Smoke-test it on the project's home: one pinned "reply OK" call, and confirm the observed model (Claude: `--output-format json` → `modelUsage`).
 2. Update `model-economics.json`.
 3. Update every pinned ID: `grep -rnE 'claude-(fable|opus|sonnet|haiku)-[0-9-]+'` across the dotfiles, `~/.claude/bin`, `~/.claude/settings.json`, and each repo's review gate. Review-gate pins change through that repo's normal PR.
@@ -11,10 +11,9 @@ This is a factual update, not a routing debate. Fallbacks also use the newest mo
 
 ## Routing
 
-- **Codex is retired (Mike, 2026-12-07: "i dont use codex").** No Sol, Astra, Terra or Luna lanes, no `codex exec`, no Codex Cloud. Old briefs or scripts that name them route to the Claude lane below that does the same job. Exception: Astra (via the T3 `codex-<project>` provider) may run as an arm, director or judge inside a Mike-approved `model-eval` round named in its SPEC (team-v3, 2026-12-14); no production routing follows from that without Mike.
-- **Opus: default executor** for anything a written prompt can specify: backend, infra, non-UI mobile, services, research, mechanical sweeps, browser and simulator QA.
+- **Astra + Opus: the paired default lanes (Mike, 2026-12-18, on team-v3 evidence).** Whatever model Mike picks in the chat selector is his interface; it routes engineering, architecture, debugging, design and review work to Astra (the T3 `codex-<project>` provider) and Opus (the project's Claude home), each pinned to high effort for substantive work. Use both for anything a written prompt can specify: backend, infra, mobile, services, research, sweeps, browser and simulator QA, audits. This lifts the 2026-12-07 Codex retirement for Astra only: Sol, Terra and Luna, `codex exec` and Codex Cloud stay retired, and old briefs naming them route to Astra or Opus.
   - Effort: low for mechanical work; medium for read-only investigation, attribution and verification runs; high for substantive work and any "make everything green" contract; xhigh only by explicit escalation.
-- **Opus high: judgment work.** Architecture consults, spec drafting, root-causing, and an optional fresh-context review.
+- **Astra high / Opus high: judgment work.** Architecture consults, spec drafting, root-causing, and fresh-context review; a second opinion comes from the other model.
 - **Delegated UI implementation: the Claude UI lane**. Fable at low effort by default; Opus when Fable's weekly slice walls. Both run on the SAME project home. Never route UI to k3 automatically. If both are unavailable, surface it and wait. Design direction and review: `ui.md`.
 - **Fable (full effort): judgment and design direction.** Planning, architecture, taste and escalation. Only via a Mike-started session or his explicit go-ahead; no agent-initiated metered spend.
 - **Sonnet:** work that needs the Claude harness (session context, MCP, structured output, steering), codebase exploration and user-facing copy. **Haiku:** trivial mechanical work. **Opus (escalation):** after Sonnet fails.
@@ -32,7 +31,8 @@ This is a factual update, not a routing debate. Fallbacks also use the newest mo
 ## Accounts (project-scoped)
 
 - Every billed lane belongs to one project. Each account lives in its own persistent config home (`CLAUDE_CONFIG_DIR`). To switch accounts, pick the home; never log out and back in.
-- Before ANY billed launch, confirm home → account → project against `project_routing` in `model-economics.json`, from the CLI's own identity and auth method. Use `claude auth status` (email AND `claude.ai` auth). A GUI badge isn't verification.
+- Before ANY billed launch, confirm home → account → project against `project_routing` in `model-economics.json`, from the CLI's own identity and auth method. Use `claude auth status` (email AND `claude.ai` auth) for Claude homes and `codex-whoami` for Codex homes. A GUI badge isn't verification.
+- Astra and Opus for one project both run on that project's accounts (its `codex-<project>` and `claude-<project>` T3 providers). Never send one project's work to another project's or the personal account.
 - Never borrow another project's quota or state. A logged-out home is a lane failure to surface; only Mike logs in.
 - `leaf-run` enforces this for its own launches (a positive allowlist that fails closed). Launches you type by hand still need the manual check.
 - UTC Claude leaves launch through `~/.claude/bin/utc-leaf` (mk slot first; it falls back to the default slot only on a usage or rate limit). UTC reviews run through `utc-review` (the mk slot). If mk is limited, run plain `just review` with `UTC_REVIEW_CLAUDE_ACCOUNT` set to the default account; there's no automatic fallback. No in-process Agent leaves for UTC work: they bill the wrong slot.

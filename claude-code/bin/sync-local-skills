@@ -35,14 +35,17 @@ for target_dir in "${TARGETS[@]}"; do
     [ -f "$entry/SKILL.md" ] || continue
     name="$(basename "$entry")"
     case "$name" in
-      design-duel|design-duel.backup|frontend-design|nano-banana|synced|.trash) continue ;;
+      design-duel.backup|frontend-design|nano-banana|synced|.trash) continue ;;
     esac
     link_target=""
     if [ -L "$entry" ]; then
       link_target="$(readlink "$entry" || true)"
     fi
+    # Nix-managed skills stay out, except the ones every agent home must have.
+    # Linking to "$entry" (not the store path) keeps the link valid across rebuilds.
     case "$link_target" in
-      *"/votion-skills/"*|*"/nix/store/"*) continue ;;
+      *"/votion-skills/"*) continue ;;
+      *"/nix/store/"*) case "$name" in design-duel) ;; *) continue ;; esac ;;
     esac
     dest="$target_dir/$name"
     if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then

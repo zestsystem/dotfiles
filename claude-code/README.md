@@ -5,7 +5,7 @@ Portable Claude Code config, wired into `~/.claude` by home-manager
 
 - `CLAUDE.md` — standing model-delegation + review policy (loads in every session)
 - `settings.json` — user-level Claude Code settings
-- `skills/` — user-level skills (design-duel, frontend-design; Codex retired 2026-12-07)
+- `skills/` — user-level skills (design-duel, frontend-design; `bin/sync-local-skills` mirrors design-duel and the Emil skills into every agent home)
 
 Claude sessions edit these files through the `~/.claude` symlinks; edits land
 here, and sessions are instructed (see "Config sync" in CLAUDE.md) to commit
