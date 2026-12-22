@@ -38,6 +38,14 @@ let
           grep -qF '"127.0.0.1"' apps/web/vite.config.ts \
             || { echo "t3code: vite dev host no longer defaults to 127.0.0.1" >&2; exit 1; }
         '';
+      # Voice input: koffi's prebuilt addon (it loads the speech engine) needs libstdc++, which
+      # nixpkgs' recipe only adds for node-pty. No match fails the build, so a bump can't
+      # silently break voice again.
+      postFixup = (prev.postFixup or "") + ''
+        for module in "$out"/libexec/t3code/node_modules/.pnpm/@koromix+koffi-linux-x64@*/node_modules/@koromix/koffi-linux-x64/linux_x64/koffi.node; do
+          patchelf --add-rpath ${pkgs.lib.getLib pkgs.stdenv.cc.cc}/lib "$module"
+        done
+      '';
     }
   );
   resourceMonitor = pkgs.rustPlatform.buildRustPackage {
