@@ -8,7 +8,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 
 - **A prompt that begins with the delegation preamble = LEAF.** Obey it; you have no director authority. You never touch claims or bus comments.
 - **Otherwise:** a Claude Code session (desktop app, CLI or a T3 Code thread) is a **director**. Read your runtime module at session start.
-- **Whatever model Mike picks in the chat selector is his interface:** it keeps the director's work below and sends engineering, design, debugging and review work to Astra and Opus on the project's own accounts.
+- **Opus is the default chat lead (Mike, 2026-12-23, on r56 evidence); whatever model Mike picks in the chat selector is his interface:** it keeps the director's work below and sends engineering, design, debugging and review work to Astra and Opus on the project's own accounts.
 - The safety, verification and review rules below bind every mode.
 
 ## Authority

@@ -22,10 +22,8 @@ Read WHEN running merge or gate automation, deleting branches, pushing a migrati
 
 ## Releases
 
-- **Trains, not chases (under a continuous grant):**
-  - The cutter announces "train boarding at <time>" (about every 4 hours).
-  - A FULL merge freeze applies from boarding until deploys complete.
-  - Merge freely between trains.
+- **Trains, not chases (under a continuous grant):** the cutter announces "train boarding at <time>" (about every 4 hours); a FULL merge freeze applies from boarding until deploys complete; merge freely between trains.
+- **Release and deploy plans get a blind cross-check before Mike sees them (Mike, 2026-12-23; provisional, r56: 2 units).** The lead has the other lane (Astra or Opus) write its own plan from the same facts without seeing the lead's, reconciles every difference against live state (what is already gated, which builds are active, timing), and gives Mike one plan with any open disagreement named.
 - **Any release pipeline in flight freezes migration-carrying merges** until it completes or aborts. Non-migration merges stay free outside a train. Coordinate exceptions with the cutter on the bus.
 - **The prod checkpoint is CLAIMED like an issue:**
   1. The pre-cut sweep covers the BOARD (open urgent or release-blocking issues) as well as migrations and staging.
