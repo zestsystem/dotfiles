@@ -7,7 +7,7 @@ description: Iterate a design against the best real-world example of the same th
 
 One or two design passes produce a competent page. Depth comes from many rounds against a real opponent: put the design next to the best existing example of the same surface, have fresh judges score both blind, fix what they find, and repeat. Many rounds are normal. Each round is cheap, and repeated rounds usually go deeper than a single pass.
 
-The loop: **requirements ledger → pick the opponent → audit → canvas → capture → judge → fix → repeat**, then hand the winning board to the build as the acceptance spec.
+The loop: **requirements ledger → research (new patterns and interactions) → pick the opponent → audit → canvas → capture → judge → fix → repeat**, then hand the winning board to the build as the acceptance spec.
 
 The opponent is a source of craft, not of scope. Copying a better-looking flow that drops a state, a rule or a pathway is a regression, however well it scores.
 
@@ -21,6 +21,16 @@ Build the list of what the surface must keep, from the code, specs, tests and th
 - **Data and edge cases**: limits, counts, permissions, locales, long names.
 
 Each row cites its source (file:line, spec, or the owner's words). Publish it with the audit. The ledger is fixed for the duel; adding a row needs a source, and removing one needs the owner's yes.
+
+## 0b. Research (new patterns and interactions only)
+
+When the question is how something should behave (search, a picker, check-in, a gesture), run the `ui-research` skill before anyone draws. Skip it for fixes, copy and full-screen restyles, where the live screen teaches more than other products do.
+
+- **Check for a redesign first.** Look up the surface on the project's board list. A newer board, a hold or another owner changes the baseline and may change who does the work. Settle that before researching.
+- **Measure ours with the same script.** Run the live product through the same steps as the references: empty, first character, full query, arrow keys, Escape. The biggest problems are often ours, and a screenshot doesn't show them.
+- **Label the evidence.** Each finding is *measured*, *read in source*, *documented* or *seen in a screenshot*. If a site refuses automated visits, don't work around it: use Mobbin or the maker's docs and label it.
+- **Run it once, before blind arms split.** Every arm gets the same findings with their evidence. Leave the recommendation out of their brief, so they can disagree, and compare it with the winner afterwards.
+- **It is input, not a verdict.** It adds no scope, drops no ledger row and never stands in for judging against Today.
 
 ## 1. Pick the opponent
 
