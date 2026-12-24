@@ -17,6 +17,7 @@ in
   imports = [
     inputs.home-manager.nixosModules.home-manager
     ./niri.nix
+    ./voxtype.nix
   ];
 
   options.zestsystem.username = lib.mkOption {

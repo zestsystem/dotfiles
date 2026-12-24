@@ -53,7 +53,7 @@ in
       height = 28;
       modules-left = [ "niri/workspaces" "niri/window" ];
       modules-center = [ "clock" ];
-      modules-right = [ "cpu" "memory" "pulseaudio" "network" "bluetooth" "tray" ];
+      modules-right = [ "custom/voxtype" "cpu" "memory" "pulseaudio" "network" "bluetooth" "tray" ];
       clock.format = "{:%a %b %d  %H:%M}";
       cpu.format = "CPU {usage}%";
       memory.format = "RAM {percentage}%";
@@ -67,6 +67,13 @@ in
         format-muted = "MUTED";
       };
       bluetooth.format = "BT {status}";
+      # Shows whether dictation is idle, recording or transcribing; click toggles it.
+      "custom/voxtype" = {
+        exec = "voxtype status --follow --format json --icon-theme text";
+        return-type = "json";
+        restart-interval = 5;
+        on-click = "voxtype record toggle";
+      };
     };
 
     xdg.configFile."niri/config.kdl".text = ''
@@ -124,6 +131,10 @@ in
           Ctrl+Alt+Shift+Super+A hotkey-overlay-title="T3 Code (AI)" { spawn "t3code-desktop"; }
           Super+Space hotkey-overlay-title="App launcher" { spawn "fuzzel"; }
           Ctrl+Super+Q hotkey-overlay-title="Lock screen" { spawn "swaylock" "-f" "-c" "0f0015"; }
+
+          // Voice dictation (voxtype.nix): press to talk, press again to type it at the cursor
+          Ctrl+Alt+Shift+Super+D repeat=false hotkey-overlay-title="Dictate: start/stop" { spawn "voxtype" "record" "toggle"; }
+          Ctrl+Alt+Shift+Super+X repeat=false hotkey-overlay-title="Dictate: cancel" { spawn "voxtype" "record" "cancel"; }
 
           // Windows: focus with H/J/K/L, move with the row above (Y/U/I/O)
           Ctrl+Alt+Shift+Super+Q { close-window; }
