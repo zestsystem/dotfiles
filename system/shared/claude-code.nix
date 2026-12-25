@@ -35,6 +35,7 @@ let
   # The Mac keeps its own machine-local claude-<slot> wrappers, so the commands below are Linux-only.
   accounts = [
     "utc"
+    "mk"
     "voidpet"
   ];
   configDirs = [ ".claude" ] ++ lib.optionals pkgs.stdenv.isLinux (map (a: ".claude-${a}") accounts);

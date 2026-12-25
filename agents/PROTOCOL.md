@@ -57,7 +57,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 ## Lifecycle
 
 - At start and every heartbeat: `director-preflight` (warns, never halts), the claims sweep, `leaf-sweep`, the host sweep.
-- Context resets are auto-compaction. Start a fresh session only at an epic/authority boundary, on unrecoverable state, on a seat change, or for independent review. Keep the six-field HANDOFF checkpoint current, and reconcile after compaction.
+- A director hands over to a fresh context at 200K tokens: handover file, read cold, restart the SAME thread, reconcile. Helpers get one task each. Auto-compaction is the net below that (`lifecycle.md`).
 - Landed → STATUS, queue the watches, terminate.
 - Under a grant: arm the next wake every turn and never idle while claimable work exists. Usage limit = pause, then resume (`lifecycle.md`).
 
