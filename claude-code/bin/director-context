@@ -3,8 +3,8 @@
 # compaction window is actually in force.
 #
 # Policy (Mike, 2026-12-25; see ~/.config/agents/modules/lifecycle.md): a director hands over to a
-# fresh context at 200K. AUTO-COMPACTION at CLAUDE_CODE_AUTO_COMPACT_WINDOW (settings.json env,
-# 250000) is the net for helpers and for a director that missed it. The Fable-era rule this script used to gate
+# fresh context at 300K. AUTO-COMPACTION at CLAUDE_CODE_AUTO_COMPACT_WINDOW (settings.json env,
+# 350000) is the net for helpers and for a director that missed it. The Fable-era rule this script used to gate
 # (WARN 250K / RECYCLE 400K cache-read per message -> fresh session) is retired: it was a meter rule
 # with no quality basis, and a fresh session drops the waiters, crons and watches a compaction keeps.
 #

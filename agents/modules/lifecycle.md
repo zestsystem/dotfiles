@@ -1,22 +1,22 @@
 # Director lifecycle, compaction, grants
 
-Read WHEN starting a session, at every heartbeat, at 200K tokens, before holding for a wait, after a compaction, before a fresh-session handoff or shift end, and whenever Mike grants continuous or overnight work.
+Read WHEN starting a session, at every heartbeat, at 300K tokens, before holding for a wait, after a compaction, before a fresh-session handoff or shift end, and whenever Mike grants continuous or overnight work.
 
 ## Every session start and heartbeat
 
 - `director-preflight`: checks the Claude slots, the nix shell, the container engine and `gh`. It always exits 0. On WARN, tell Mike what's degraded in your next message and keep working.
-- `director-context` (or `--self <session-id>`) shows a session's size. From 200K, plan the handover below. Exit 3 means the compaction window isn't in force for that session.
+- `director-context` (or `--self <session-id>`) shows a session's size. From 300K, plan the handover below. Exit 3 means the compaction window isn't in force for that session.
 - Run `leaf-sweep`, the claims sweep (`claims.md`), active QA intake threads (`qa-intake.md`), and the orphan/host sweep (`host-and-ci.md`).
 
 ## Handing over a big thread (Mike, 2026-12-25)
 
-Every step re-reads the whole thread, so long threads are what drains a plan. A director hands over at **200K** tokens (`director-context --self <session-id>`), at a calm moment: never in the middle of a release, a migration, a merge or a question Mike is answering.
+Every step re-reads the whole thread, so long threads are what drains a plan. A director hands over at **300K** tokens (`director-context --self <session-id>`), at a calm moment: never in the middle of a release, a migration, a merge or a question Mike is answering. Earlier costs more than it saves: a fresh session starts at about 85K and needs a few more steps to get its bearings.
 
 1. **Write the handover file,** at most 2,500 words, details in files it names: what Mike approved and in which words, what needs his separate yes, holds; every running helper and job with its id and what to do when it reports; the next steps in order; his open questions and promises made to him; traps; what is not done or not certain.
 2. **Make the waits survive.** Long jobs run as their own system units. List each watcher with the command that starts it again.
 3. **Read it cold:** could somebody who knows nothing else act correctly on every line? Fix it, then start nothing new.
 4. **Restart the SAME thread with a fresh context** (T3: `t3_thread_send` to the thread, `freshContext: true`, `mode: queue`, naming the file). Helpers, linked PRs, links and the pin stay. Another thread sends it if the thread can't send it to itself.
-5. **First turn after:** read the file, compare it with live state (git, PRs, helpers, jobs, Mike's last messages), start the watchers again, and tell Mike in a few lines what runs, what is next and what waits on him. Revalidate every id before a write.
+5. **First turn after:** read the file (nothing else until a step needs it), compare it with live state (git, PRs, helpers, jobs, Mike's last messages), start the watchers again, and tell Mike in a few lines what runs, what is next and what waits on him. Revalidate every id before a write.
 
 - **A new thread instead** only when no helper reports to the old one, or the old one can't be restarted. The new one acknowledges the file first; then pin it and unpin the old one. One pinned director per project, never two working at once.
 - **Helpers:** one task each. Give a new task to a fresh helper, not to one that is past 150K.
