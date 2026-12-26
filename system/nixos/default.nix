@@ -16,6 +16,7 @@ in
 {
   imports = [
     inputs.home-manager.nixosModules.home-manager
+    ./keyring-unlock.nix
     ./niri.nix
     ./voxtype.nix
   ];
