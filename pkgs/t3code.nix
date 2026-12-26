@@ -103,6 +103,10 @@ let
         echo "nothing to stop"
         exit 0
       fi
+      # The app registers itself for t3code:// links. Unpackaged Electron would register the bare
+      # electron binary, which then opens without an app; point the link at this launcher instead.
+      T3CODE_DESKTOP_LAUNCHER_PATH="$(realpath -s "$0")"
+      export T3CODE_DESKTOP_LAUNCHER_PATH
       exec ${t3code}/bin/t3code-desktop "$@"
     '';
   };
