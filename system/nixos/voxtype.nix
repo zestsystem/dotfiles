@@ -67,6 +67,9 @@ in
         TimeoutStartSec = 900;
         Restart = "on-failure";
         RestartSec = 5;
+        # When its sound output breaks it logs hundreds of lines a second, which pushes everything else out of the journal.
+        LogRateLimitIntervalSec = 60;
+        LogRateLimitBurst = 100;
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };

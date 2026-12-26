@@ -47,7 +47,16 @@ in
     nix.settings.auto-optimise-store = true;
     boot.loader.systemd-boot.configurationLimit = lib.mkDefault 20;
     nixpkgs.config.allowUnfree = true;
-    nixpkgs.overlays = [ (import ../shared/overlays.nix) ];
+    nixpkgs.overlays = [
+      (import ../shared/overlays.nix)
+      # The keyring aborts when a program leaves the bus right after asking for a session, and its replacement
+      # starts locked, so every `gh` hangs until someone types the login password. Drop this once it's fixed upstream.
+      (_final: prev: {
+        gnome-keyring = prev.gnome-keyring.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./gnome-keyring-gone-caller.patch ];
+        });
+      })
+    ];
 
     # Beats the installer's plain `networking.hostName` without needing an edit there.
     networking.hostName = lib.mkOverride 60 cfg.hostName;

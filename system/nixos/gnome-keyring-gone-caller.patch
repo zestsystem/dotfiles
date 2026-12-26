@@ -1,0 +1,25 @@
+OpenSession: answer with an error when the session can't be opened
+
+When the caller leaves the bus before its OpenSession is handled, there is no client for it any more.
+gkd_secret_session_handle_open () then returns FALSE without setting an error, and the reply was built from
+a NULL variant. GLib treats that as fatal, so the whole daemon aborted and its replacement started locked.
+
+--- a/daemon/dbus/gkd-secret-service.c
++++ b/daemon/dbus/gkd-secret-service.c
+@@ -428,9 +428,13 @@
+ 	/* Now we can create a session with this information */
+ 	session = gkd_secret_session_new (self, caller);
+ 	input_payload = g_variant_get_variant (input);
+-	gkd_secret_session_handle_open (session, algorithm, input_payload,
+-					&output, &result,
+-					&error);
++	if (!gkd_secret_session_handle_open (session, algorithm, input_payload,
++					     &output, &result,
++					     &error) && error == NULL)
++		g_set_error_literal (&error, G_DBUS_ERROR,
++				     G_DBUS_ERROR_FAILED,
++				     "Couldn't open a session: the caller is gone "
++				     "or the keyring can't be reached.");
+ 	g_variant_unref (input_payload);
+ 
+ 	if (error != NULL) {
