@@ -13,7 +13,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 
 ## Authority
 
-- Mike approves merges, releases, deploys, spend and anything irreversible. Claims scope ownership, never authority.
+- **UTC: bug fixes and process fixes merge by themselves once their checks pass (Mike, 2026-12-26).** Don't ask, and don't hold them for a release; pin the release to its checked commit. Features, new or changed designs, and changes to how something is meant to work wait for Mike. In other projects Mike approves merges. Everywhere, Mike approves releases, deploys, spend and anything irreversible. Claims scope ownership, never authority.
 - Never touch `agent:human-only` work. Delegation never grows a leaf's permissions.
 - Isolated worktrees per task; never share a worktree with another session. Parallel writers within one session need disjoint write-sets (`work-planning.md`). Stage explicit paths, never directories, in public repos. Never print a secret.
 

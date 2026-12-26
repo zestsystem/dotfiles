@@ -1,6 +1,6 @@
 # Claims and the comment bus
 
-Read WHEN starting a session that does tracked work, or before claiming, taking over, handing off, releasing, or fixing main. Claims scope ownership, not authority: Mike approves merges, money/auth/migration holds stay holds, and two directors never share a worktree. Leaves never set, swap or remove claims, and never post bus comments.
+Read WHEN starting a session that does tracked work, or before claiming, taking over, handing off, releasing, or fixing main. Claims scope ownership, not authority: merge rights follow the kernel's Authority section, money/auth/migration holds stay holds, and two directors never share a worktree. Leaves never set, swap or remove claims, and never post bus comments.
 
 **Routing:** UTC and the Mike-owned sibling projects in the local `project_routing` map use Linear. All voidpet-poc work uses Notion Agent Tasks (that repo's AGENTS.md carries the rule).
 

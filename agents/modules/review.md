@@ -17,7 +17,7 @@ Read WHEN checking a delegated return, running `just review`, or merging anythin
 
 - `just review <pr>` runs read-only fresh-context reviewers on subscription slots. It's available, not required; merges don't wait on it. Operator guide: `docs/agents/review-gate.md`.
 - When it runs, reviewer isolation is a requirement: a reviewer runs in the PR's checkout, so it must never load that checkout's config or reach connectors. Claude reviewers run with `--restricted --strict-mcp-config --disable-slash-commands`, Read/Grep/Glob only, and no shell. Read provider failures only from structured error events: stderr echoes the prompt, so PR content can forge it.
-- Mike approves every merge.
+- Bug and process fixes merge without Mike once their checks pass; features wait for Mike (kernel, Authority).
 
 ## Turning repeats into tools
 
