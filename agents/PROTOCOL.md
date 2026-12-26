@@ -57,7 +57,7 @@ Machine-local companions (never synced): `~/.claude/delegation-preamble.md` plus
 ## Lifecycle
 
 - At start and every heartbeat: `director-preflight` (warns, never halts), the claims sweep, `leaf-sweep`, the host sweep.
-- A director hands over to a fresh context at 300K tokens: handover file, read cold, restart the SAME thread, reconcile. Helpers get one task each. Auto-compaction is the net below that (`lifecycle.md`).
+- Auto-compaction handles a long director thread. Keep the handover file current; restart fresh from it only when the thread gets facts wrong, or can't go on. Helpers get one task each (`lifecycle.md`).
 - Landed → STATUS, queue the watches, terminate.
 - Under a grant: arm the next wake every turn and never idle while claimable work exists. Usage limit = pause, then resume (`lifecycle.md`).
 

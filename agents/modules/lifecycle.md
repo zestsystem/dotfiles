@@ -1,16 +1,16 @@
 # Director lifecycle, compaction, grants
 
-Read WHEN starting a session, at every heartbeat, at 300K tokens, before holding for a wait, after a compaction, before a fresh-session handoff or shift end, and whenever Mike grants continuous or overnight work.
+Read WHEN starting a session, at every heartbeat, before holding for a wait, after a compaction, before a fresh-session handoff or shift end, and whenever Mike grants continuous or overnight work.
 
 ## Every session start and heartbeat
 
 - `director-preflight`: checks the Claude slots, the nix shell, the container engine and `gh`. It always exits 0. On WARN, tell Mike what's degraded in your next message and keep working.
-- `director-context` (or `--self <session-id>`) shows a session's size. From 300K, plan the handover below. Exit 3 means the compaction window isn't in force for that session.
+- `director-context` (or `--self <session-id>`) shows a session's size. Exit 3 means the compaction window isn't in force for that session.
 - Run `leaf-sweep`, the claims sweep (`claims.md`), active QA intake threads (`qa-intake.md`), and the orphan/host sweep (`host-and-ci.md`).
 
-## Handing over a big thread (Mike, 2026-12-25)
+## Long threads: compact, don't hand over (Mike, 2026-12-25)
 
-Every step re-reads the whole thread, so long threads are what drains a plan. A director hands over at **300K** tokens (`director-context --self <session-id>`), at a calm moment: never in the middle of a release, a migration, a merge or a question Mike is answering. Earlier costs more than it saves: a fresh session starts at about 85K and needs a few more steps to get its bearings.
+Auto-compaction is the default: it runs by itself, and the watchers and helpers keep going. Keep the handover file (step 1) current as facts change, so nothing important lives only in a summary, and check it after each compaction. Restart fresh with the steps below only when the thread gets facts wrong after compacting, can't go on, or Mike asks: never in the middle of a release, a migration, a merge or a question Mike is answering.
 
 1. **Write the handover file,** at most 2,500 words, details in files it names: what Mike approved and in which words, what needs his separate yes, holds; every running helper and job with its id and what to do when it reports; the next steps in order; his open questions and promises made to him; traps; what is not done or not certain.
 2. **Make the waits survive.** Long jobs run as their own system units. List each watcher with the command that starts it again.
