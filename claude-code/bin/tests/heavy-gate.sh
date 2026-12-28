@@ -68,6 +68,27 @@ printf 'min_mem_free_pct=0\nmax_load_per_core=100000\nmin_disk_free_pct=0\nslots
 [[ $rc -eq 0 ]] && ok "two slots admit a second run" || bad "two slots (rc=$rc)"
 wait $a
 
+# Runs that start together: 40% free, floor 30, 6 held back per young run, so one more fits beside the first and a third doesn't.
+printf 'min_mem_free_pct=30\nmax_load_per_core=100000\nmin_disk_free_pct=0\nslots=4\nstart_reserve_pct=6\nstart_reserve_secs=3\n' > "$TMP/conf"
+printf 'MemTotal:       1000 kB\nMemFree:         50 kB\nMemAvailable:    400 kB\n' > "$TMP/meminfo"
+export HEAVY_GATE_MEMINFO="$TMP/meminfo"
+for i in 1 2 3 4; do "$HG" run --label "burst$i" -- sleep 6 2>"$TMP/burst$i" & done
+sleep 1.5
+admitted=$(cat "$TMP"/burst? | grep -c "HEAVY_GATE=admitted"); held=$(cat "$TMP"/burst? | grep -c "reserved_for_starting_runs")
+[[ $admitted -eq 2 && $held -eq 2 ]] && ok "a burst admits only what fits once each start is counted" || bad "burst (admitted=$admitted held=$held)"
+"$HG" check 2>"$TMP/check"; rc=$?
+[[ $rc -eq 75 ]] && grep -q "reserved_for_starting_runs" "$TMP/check" && ok "check counts starting runs too" || bad "check counts starting runs (rc=$rc)"
+sleep 2.5
+"$HG" run -- true 2>/dev/null; rc=$?
+[[ $rc -eq 0 ]] && ok "the reservation ends while those runs still hold their leases" || bad "reservation ends (rc=$rc)"
+wait
+unset HEAVY_GATE_MEMINFO; open_conf
+
+if [[ -w /proc/self/oom_score_adj ]]; then
+    adj="$("$HG" run -- bash -c 'cat /proc/self/oom_score_adj' 2>/dev/null)"; mine="$(cat /proc/self/oom_score_adj)"
+    [[ $adj -eq 800 && $mine -lt 800 ]] && ok "the command is stopped before its caller when memory runs out" || bad "oom_score_adj (command=$adj caller=$mine)"
+fi
+
 mkdir -p "$TMP/bin"
 printf '#!/usr/bin/env bash\necho "$*" > "%s/offered"; exit "${THERE:-0}"\n' "$TMP" > "$TMP/bin/on-mac"; chmod +x "$TMP/bin/on-mac"
 offer() { rm -f "$TMP/offered"; env -u ON_MAC_TRIED PATH="$TMP/bin:$PATH" "$@" 2>/dev/null; }

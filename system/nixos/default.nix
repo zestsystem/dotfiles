@@ -31,6 +31,11 @@ in
     default = "workstation";
     description = "Machine name (also its Tailscale name, which on-pc connects to).";
   };
+  options.zestsystem.swapFileGiB = lib.mkOption {
+    type = lib.types.ints.unsigned;
+    default = 32;
+    description = "Swap file on the root disk, behind the compressed swap in memory. 0 for none.";
+  };
 
   config = {
     # Keep disks, bootloader, stateVersion, and hardware in the installer config.
@@ -100,6 +105,30 @@ in
         };
       } "install -Dm644 $src $out/lib/firmware/mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin")
     ];
+    # Room for a short memory peak: without swap the kernel kills something at once. Compressed swap in memory fills
+    # first (up to a quarter of it), the slower file only after that.
+    zramSwap = {
+      enable = true;
+      memoryPercent = 25;
+    };
+    swapDevices = lib.optional (cfg.swapFileGiB > 0) {
+      device = "/var/lib/swapfile";
+      size = cfg.swapFileGiB * 1024;
+    };
+    # Swap alone turns a kill into a frozen screen, so stop one process before it gets that far: under 5% memory
+    # available and half the swap used. heavy-gate marks tests with a high oom_score_adj, so they go first; the
+    # desktop and the agents are avoided.
+    services.earlyoom = {
+      enable = true;
+      freeMemThreshold = 5;
+      freeMemKillThreshold = 2;
+      freeSwapThreshold = 50;
+      freeSwapKillThreshold = 40;
+      extraArgs = [
+        "--avoid"
+        "^(niri|gnome-shell|electron|node-MainThread|claude|codex|chrome|kitty|waybar|\\.Discord-wrappe)$"
+      ];
+    };
     # Always-on workstation: never sleep (GNOME would otherwise auto-suspend).
     systemd.sleep.settings.Sleep = {
       AllowSuspend = "no";

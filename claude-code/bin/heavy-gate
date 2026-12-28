@@ -28,8 +28,14 @@ killed: there is no stale-lease reclamation and no pid-reuse window. A DETACHED 
 a booted simulator) outlives the lease, so run it through a foreground command that also tears it down.
 
 Thresholds come from one host-wide file, ~/.config/agents/heavy-gate.conf (key=value: min_mem_free_pct,
-max_load_per_core, min_disk_free_pct, slots), then heavy-gate.<short hostname>.conf beside it if present (its keys win). HEAVY_GATE_CONF, HEAVY_GATE_STATE_DIR and HEAVY_GATE_MEMINFO
+max_load_per_core, min_disk_free_pct, slots, start_reserve_pct, start_reserve_secs), then heavy-gate.<short hostname>.conf beside it if present (its keys win). HEAVY_GATE_CONF, HEAVY_GATE_STATE_DIR and HEAVY_GATE_MEMINFO
 exist for the test suite only.
+
+Starting reservation: a job that has just started hasn't taken its memory yet, so each lease younger than
+start_reserve_secs counts as start_reserve_pct of memory already used. Admissions are decided one at a time, so jobs
+launched together can't all pass on the same free memory (reason=memory_..._reserved_for_starting_runs).
+
+Out of memory: on Linux CMD runs with a raised oom_score_adj, so a test is stopped before the desktop or an agent.
 """
 import fcntl
 import json
@@ -45,7 +51,9 @@ import time
 EX_GATED = 75
 CONF = os.environ.get("HEAVY_GATE_CONF") or os.path.expanduser("~/.config/agents/heavy-gate.conf")
 STATE = os.environ.get("HEAVY_GATE_STATE_DIR") or "/tmp/agents-heavy-gate"  # /tmp: writable from leaf sandboxes too
-DEFAULTS = {"min_mem_free_pct": 30.0, "max_load_per_core": 0.67, "min_disk_free_pct": 10.0, "slots": 1.0}
+DEFAULTS = {"min_mem_free_pct": 30.0, "max_load_per_core": 0.67, "min_disk_free_pct": 10.0, "slots": 1.0,
+            "start_reserve_pct": 0.0, "start_reserve_secs": 90.0}
+OOM_SCORE_ADJ = 800  # desktop apps and agents sit at 200-300
 
 
 def emit(line):
@@ -78,6 +86,8 @@ def load_conf():
                 sys.exit(f"heavy-gate: {key}={value!r} in {path} is not a number")
     if not (0 <= conf["min_mem_free_pct"] <= 100 and 0 <= conf["min_disk_free_pct"] <= 100):
         sys.exit("heavy-gate: percentage thresholds must be within 0..100")
+    if not 0 <= conf["start_reserve_pct"] <= 100 or conf["start_reserve_secs"] < 0:
+        sys.exit("heavy-gate: start_reserve_pct must be within 0..100 and start_reserve_secs >= 0")
     if conf["max_load_per_core"] <= 0 or conf["slots"] < 1 or conf["slots"] != int(conf["slots"]):
         sys.exit("heavy-gate: max_load_per_core must be > 0 and slots a whole number >= 1")
     conf["slots"] = int(conf["slots"])
@@ -125,12 +135,28 @@ def telemetry():
     return {"mem_free_pct": mem_free_pct(), "load1": load, "cores": cores, "disk_free_pct": disk}
 
 
+def reserved_pct(conf):
+    """Memory promised to leases too young to have taken theirs yet."""
+    if not conf["start_reserve_pct"]:
+        return 0.0
+    now = time.time()
+    young = 0
+    for i in range(conf["slots"]):
+        started = (holder(i) or {}).get("started_at")
+        if started is not None and 0 <= now - started < conf["start_reserve_secs"]:
+            young += 1
+    return young * conf["start_reserve_pct"]
+
+
 def gauge(conf, t):
     reasons, unavailable = [], []
     if t["mem_free_pct"] is None:
         unavailable.append("memory")
     elif t["mem_free_pct"] < conf["min_mem_free_pct"]:
         reasons.append(f"memory_{t['mem_free_pct']:.0f}pct_free_below_{conf['min_mem_free_pct']:.0f}")
+    elif t["mem_free_pct"] - t["reserved_pct"] < conf["min_mem_free_pct"]:
+        reasons.append(f"memory_{t['mem_free_pct']:.0f}pct_free_minus_{t['reserved_pct']:.0f}"
+                       "_reserved_for_starting_runs")
     if t["load1"] is None:
         unavailable.append("load")
     elif t["load1"] / t["cores"] > conf["max_load_per_core"]:
@@ -189,12 +215,53 @@ def inherited_slot():
     return i if info and info.get("token") == token else None
 
 
-def try_acquire(conf):
+def ensure_state():
     os.makedirs(STATE, exist_ok=True)
     try:
         os.chmod(STATE, 0o1777)
     except OSError:
         pass
+
+
+def admit(conf, label):
+    """Decide one admission at a time, from reading the gauge to recording the lease, so the next caller sees it.
+    Returns (slot, fd, token, unavailable, None), or a reason in the last place. The lock is dropped on return."""
+    ensure_state()
+    turn = os.open(os.path.join(STATE, "admission.lock"), os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        fcntl.flock(turn, fcntl.LOCK_EX)
+        t = {**telemetry(), "reserved_pct": reserved_pct(conf)}
+        reasons, unavailable = gauge(conf, t)
+        if reasons:
+            return None, None, None, unavailable, ",".join(reasons)
+        slot, fd = try_acquire(conf)
+        if slot is None:
+            busy = "; ".join(f"slot {i}: {(holder(i) or {}).get('label')}" for i in range(conf["slots"]))
+            return None, None, None, unavailable, f"lease_busy ({busy})"
+        token = secrets.token_hex(16)
+        meta = {"token": token, "label": label, "pid": os.getpid(), "start": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "started_at": time.time()}
+        tmp = meta_path(slot) + f".{os.getpid()}"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh)
+        os.replace(tmp, meta_path(slot))
+        return slot, fd, token, unavailable, None
+    finally:
+        os.close(turn)
+
+
+def stop_me_first():
+    """Linux: if memory runs out, the kernel picks this run before the desktop or an agent. Children inherit it."""
+    try:
+        with open("/proc/self/oom_score_adj", "r+", encoding="ascii") as fh:
+            if int(fh.read()) < OOM_SCORE_ADJ:
+                fh.seek(0)
+                fh.write(str(OOM_SCORE_ADJ))
+    except (OSError, ValueError):
+        pass  # macOS, or a sandbox without a writable /proc
+
+
+def try_acquire(conf):
     for i in range(conf["slots"]):
         fd = os.open(slot_path(i), os.O_RDWR | os.O_CREAT, 0o666)
         try:
@@ -240,7 +307,7 @@ def main(argv):
     conf = load_conf()
 
     if mode == "status":
-        t = telemetry()
+        t = {**telemetry(), "reserved_pct": reserved_pct(conf)}
         reasons, unavailable = gauge(conf, t)
         print(json.dumps({"telemetry": t, "thresholds": conf, "gated_by": reasons, "unavailable": unavailable}))
         for i in range(conf["slots"]):
@@ -264,35 +331,26 @@ def main(argv):
         nested = inherited_slot()
         if nested is not None:
             emit(f"HEAVY_GATE=inherited slot={nested}")
+            stop_me_first()
             os.execvp(rest[0], rest)
 
-    t = telemetry()
-    reasons, unavailable = gauge(conf, t)
-    if reasons:
-        return gated(mode, ",".join(reasons), label, rest)
-
     if mode == "check":
-        free = [i for i in range(conf["slots"]) if not slot_is_held(i)]
-        if not free:
-            emit("HEAVY_GATE=gated reason=lease_busy")
-            return EX_GATED
+        reasons, _ = gauge(conf, {**telemetry(), "reserved_pct": reserved_pct(conf)})
+        if not reasons and all(slot_is_held(i) for i in range(conf["slots"])):
+            reasons = ["lease_busy"]
+        if reasons:
+            return gated(mode, ",".join(reasons), label, rest)
         emit("HEAVY_GATE=would_admit (advisory: check reserves nothing; use run)")
         return 0
 
-    slot, fd = try_acquire(conf)
-    if slot is None:
-        busy = "; ".join(f"slot {i}: {(holder(i) or {}).get('label')}" for i in range(conf["slots"]))
-        return gated(mode, f"lease_busy ({busy})", label, rest)
-    token = secrets.token_hex(16)
-    meta = {"token": token, "label": label, "pid": os.getpid(), "start": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
-    tmp = meta_path(slot) + f".{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(meta, fh)
-    os.replace(tmp, meta_path(slot))
+    slot, fd, token, unavailable, refusal = admit(conf, label)
+    if refusal:
+        return gated(mode, refusal, label, rest)
     os.set_inheritable(fd, True)
     os.environ["HEAVY_GATE_HELD"] = f"{slot}:{token}"
     extra = f" unavailable={','.join(unavailable)}" if unavailable else ""
     emit(f"HEAVY_GATE=admitted slot={slot} label={label.replace(' ', '_')}{extra}")
+    stop_me_first()
     try:
         os.execvp(rest[0], rest)  # CMD becomes this process: native signals and exit status; the fd keeps the lease
     except OSError as error:

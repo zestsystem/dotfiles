@@ -39,6 +39,8 @@ assert builtins.elem "codex" (map (p: p.pname or "") home.home.packages);
 assert !(builtins.elem "claude-code" (map (p: p.pname or "") home.home.packages));
 assert home.home.activation ? claudeCodeNative;
 assert cfg.programs.nix-ld.enable;
+assert cfg.zramSwap.enable && cfg.services.earlyoom.enable;
+assert (builtins.head cfg.swapDevices).size == 32 * 1024;
 assert home.home.homeDirectory == "/home/laptopuser";
 assert cfg.users.users.laptopuser.hashedPassword == "!";
 assert !(cfg.users.users ? mikeyim);
