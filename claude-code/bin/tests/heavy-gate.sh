@@ -6,6 +6,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 export HEAVY_GATE_STATE_DIR="$TMP/state"
 open_conf() { printf 'min_mem_free_pct=0\nmax_load_per_core=100000\nmin_disk_free_pct=0\nslots=1\n' > "$TMP/conf"; }
 export HEAVY_GATE_CONF="$TMP/conf"; open_conf
+export ON_MAC_TRIED=1 # the real on-mac stays out of these tests; the last ones use a stand-in
 fail=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
@@ -66,5 +67,26 @@ printf 'min_mem_free_pct=0\nmax_load_per_core=100000\nmin_disk_free_pct=0\nslots
 "$HG" run -- true 2>/dev/null; rc=$?
 [[ $rc -eq 0 ]] && ok "two slots admit a second run" || bad "two slots (rc=$rc)"
 wait $a
+
+mkdir -p "$TMP/bin"
+printf '#!/usr/bin/env bash\necho "$*" > "%s/offered"; exit "${THERE:-0}"\n' "$TMP" > "$TMP/bin/on-mac"; chmod +x "$TMP/bin/on-mac"
+offer() { rm -f "$TMP/offered"; env -u ON_MAC_TRIED PATH="$TMP/bin:$PATH" "$@" 2>/dev/null; }
+printf 'min_mem_free_pct=0\nmax_load_per_core=100000\nmin_disk_free_pct=100\nslots=1\n' > "$TMP/conf"
+offer "$HG" run --label "a b" -- echo "c d"; rc=$?
+[[ $rc -eq 0 && "$(cat "$TMP/offered")" == "--spill --label a b -- echo c d" ]] && ok "a gated run that passes on the other machine passes" || bad "gated run offered (rc=$rc)"
+for there in 1 2 127; do THERE=$there offer "$HG" run -- true; rc=$?; [[ $rc -eq 75 ]] && ok "exit $there from on-mac stays gated" || bad "exit $there from on-mac (rc=$rc)"; done
+printf '#!/no/such/node\n' > "$TMP/bin/broken"; mkdir -p "$TMP/bin2"; cp "$TMP/bin/broken" "$TMP/bin2/on-mac"; chmod +x "$TMP/bin2/on-mac"
+env -u ON_MAC_TRIED PATH="$TMP/bin2:$PATH" "$HG" run -- true 2>/dev/null; rc=$?
+[[ $rc -eq 75 ]] && ok "an on-mac that can't start stays gated" || bad "broken on-mac (rc=$rc)"
+mkdir -p "$TMP/bin3"; printf '#!/usr/bin/env bash\ntrap "echo yes > %s/told; exit 130" TERM\nsleep 20 & wait\n' "$TMP" > "$TMP/bin3/on-mac"; chmod +x "$TMP/bin3/on-mac"
+env -u ON_MAC_TRIED PATH="$TMP/bin3:$PATH" "$HG" run -- true 2>/dev/null & p=$!; sleep 1; kill -TERM $p; wait $p; rc=$?
+[[ $rc -eq 143 && -e "$TMP/told" ]] && ok "a stop reaches the other machine" || bad "stop reaches on-mac (rc=$rc)"
+offer "$HG" check; rc=$?
+[[ $rc -eq 75 && ! -e "$TMP/offered" ]] && ok "check never offers" || bad "check never offers (rc=$rc)"
+rm -f "$TMP/offered"; PATH="$TMP/bin:$PATH" "$HG" run -- true 2>/dev/null; rc=$?
+[[ $rc -eq 75 && ! -e "$TMP/offered" ]] && ok "on-mac's own fallback isn't offered again" || bad "no second offer (rc=$rc)"
+open_conf
+offer "$HG" run -- true; rc=$?
+[[ $rc -eq 0 && ! -e "$TMP/offered" ]] && ok "a run with room stays here" || bad "a run with room stays here (rc=$rc)"
 
 exit $fail

@@ -10,7 +10,9 @@ Heavy means:
 The policy is in ~/.config/agents/modules/host-and-ci.md, under "Heavy local phases".
 
 Usage:
-  heavy-gate run [--label L] -- CMD...   admit (lease + gauge), then exec CMD; gated: exit 75, CMD never starts
+  heavy-gate run [--label L] -- CMD...   admit (lease + gauge), then exec CMD; gated: exit 75, CMD never starts here
+                                         (where `on-mac` is installed, CMD is offered to the MacBook first, and a
+                                         pass there is exit 0)
   heavy-gate check                       ADVISORY ONLY (reserves nothing): exit 0 if run would admit now, else 75
   heavy-gate status                      gauge readings, thresholds and current lease holders
 
@@ -35,6 +37,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -203,6 +206,32 @@ def try_acquire(conf):
     return None, None
 
 
+def gated(mode, reason, label, cmd):
+    """No room here. A `run` is offered to the other machine where `on-mac` exists. Only a pass there counts: a failure,
+    a refusal or a broken `on-mac` all stay 75, so what this machine reports as failed has always failed on it."""
+    emit(f"HEAVY_GATE=gated reason={reason}")
+    if mode != "run" or os.environ.get("ON_MAC_TRIED") or not shutil.which("on-mac"):
+        return EX_GATED
+    emit("HEAVY_GATE=offered to=on-mac")
+    try:
+        there = subprocess.Popen(["on-mac", "--spill", "--label", label, "--", *cmd],
+                                 env={**os.environ, "ON_MAC_TRIED": "1"})
+    except OSError:
+        return EX_GATED
+    stopped = []
+
+    def forward(number, _frame):
+        stopped.append(number)
+        there.send_signal(number)
+
+    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, forward)
+    code = there.wait()
+    if stopped:
+        return 128 + stopped[0]
+    return 0 if code == 0 else EX_GATED
+
+
 def main(argv):
     if not argv or argv[0] not in ("run", "check", "status"):
         emit("usage: heavy-gate run [--label L] -- CMD... | check | status")
@@ -240,8 +269,7 @@ def main(argv):
     t = telemetry()
     reasons, unavailable = gauge(conf, t)
     if reasons:
-        emit(f"HEAVY_GATE=gated reason={','.join(reasons)}")
-        return EX_GATED
+        return gated(mode, ",".join(reasons), label, rest)
 
     if mode == "check":
         free = [i for i in range(conf["slots"]) if not slot_is_held(i)]
@@ -254,8 +282,7 @@ def main(argv):
     slot, fd = try_acquire(conf)
     if slot is None:
         busy = "; ".join(f"slot {i}: {(holder(i) or {}).get('label')}" for i in range(conf["slots"]))
-        emit(f"HEAVY_GATE=gated reason=lease_busy ({busy})")
-        return EX_GATED
+        return gated(mode, f"lease_busy ({busy})", label, rest)
     token = secrets.token_hex(16)
     meta = {"token": token, "label": label, "pid": os.getpid(), "start": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     tmp = meta_path(slot) + f".{os.getpid()}"
